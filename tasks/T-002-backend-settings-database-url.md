@@ -2,7 +2,7 @@
 id: T-002
 title: Add backend settings with DATABASE_URL from env and .env
 feature: F-001
-status: review
+status: done
 area: backend
 depends_on: []
 branch: task/T-002-backend-settings-database-url
@@ -40,3 +40,4 @@ Give the backend a typed configuration object that reads `DATABASE_URL` from the
 - 2026-11-27 orchestrator: approved by human
 - 2026-11-27 orchestrator: started on task/T-002-backend-settings-database-url
 - 2026-11-27 orchestrator: tests+impl done, reviewer APPROVE (round 1); PR opened
+- 2026-11-27 orchestrator: PR #2 merged; marked done
