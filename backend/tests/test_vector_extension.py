@@ -1,6 +1,6 @@
 import logging
 from types import TracebackType
-from typing import Any, Self
+from typing import Any, NoReturn
 
 import pytest
 from fastapi.testclient import TestClient
@@ -45,7 +45,7 @@ class FakeEngine:
     def begin(self) -> FakeBegin:
         return FakeBegin(self.conn, self.log)
 
-    def connect(self) -> Self:  # must not be used: DDL has to run in begin()
+    def connect(self) -> NoReturn:  # must not be used: DDL has to run in begin()
         raise AssertionError("use engine.begin(), not engine.connect()")
 
 

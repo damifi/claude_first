@@ -33,6 +33,7 @@ question → embed → retrieve top-k chunks → prompt LLM with chunks → stre
 | Embeddings | Local model via `fastembed` (free, no API key) | decided |
 | Vector store | PostgreSQL + `pgvector`, run locally via Docker Compose | decided |
 | DB access | Sync SQLAlchemy 2.x + psycopg 3 (`postgresql+psycopg://`); engine created lazily, never connects on import | decided |
+| pgvector setup | On startup the backend runs `CREATE EXTENSION IF NOT EXISTS vector`. DB unreachable: log a warning and start anyway. Other errors stop startup, e.g. `InsufficientPrivilege` (pgvector is not a trusted extension, so an admin must pre-create it for such users). Likely moves into the first Alembic migration | decided |
 | Streaming | Server-Sent Events from FastAPI | proposed |
 
 Proposed decisions may be revisited; record changes here with a short reason.

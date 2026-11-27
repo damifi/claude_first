@@ -16,8 +16,11 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         ensure_vector_extension(get_engine())
-    except OperationalError:
-        logger.warning("database unavailable at startup; vector extension not ensured")
+    except OperationalError as exc:
+        logger.warning(
+            "database unavailable at startup (%s); vector extension not ensured",
+            type(exc).__name__,
+        )
     yield
 
 
