@@ -2,7 +2,7 @@
 id: T-003
 title: Wire SQLAlchemy engine/session and integration-test setup
 feature: F-001
-status: ready
+status: done
 area: backend
 depends_on: [T-001, T-002]
 branch: null
@@ -14,23 +14,23 @@ Provide a reusable DB engine, session dependency and connectivity check, plus a 
 which integration tests run against the Compose DB when available and are skipped otherwise.
 
 ## Acceptance criteria
-- [ ] `check_database(engine)` returns `False` (does not raise) for an engine pointing at an
+- [x] `check_database(engine)` returns `False` (does not raise) for an engine pointing at an
       unreachable host/port, and returns within 5 seconds.
-- [ ] The engine is built from `Settings.database_url` (unit test: a settings object with a
+- [x] The engine is built from `Settings.database_url` (unit test: a settings object with a
       given URL yields an engine whose URL matches, without connecting).
-- [ ] A FastAPI dependency `get_session()` yields a SQLAlchemy `Session` and closes it afterwards
+- [x] A FastAPI dependency `get_session()` yields a SQLAlchemy `Session` and closes it afterwards
       (unit test with a fake/overridden engine or sessionmaker; no live DB).
-- [ ] Pytest marker `integration` is registered (no "unknown marker" warning).
-- [ ] Tests marked `integration` are skipped with a visible reason (e.g. "database not
+- [x] Pytest marker `integration` is registered (no "unknown marker" warning).
+- [x] Tests marked `integration` are skipped with a visible reason (e.g. "database not
       reachable at <host:port>") when the DB is not reachable; `uv run pytest` passes without
       Docker running.
-- [ ] Integration test: with the Compose DB running, `check_database(engine)` returns `True`
+- [x] Integration test: with the Compose DB running, `check_database(engine)` returns `True`
       and `SELECT 1` via a session returns `1`.
-- [ ] `uv run pytest -m "not integration"` runs only unit tests.
-- [ ] `docs/PRODUCT.md` records the decisions: sync SQLAlchemy 2.x + psycopg 3, and the
+- [x] `uv run pytest -m "not integration"` runs only unit tests.
+- [x] `docs/PRODUCT.md` records the decisions: sync SQLAlchemy 2.x + psycopg 3, and the
       unit/integration test strategy (unless the human decided otherwise on F-001's open
       questions). `CLAUDE.md` Commands mention how to run integration tests.
-- [ ] `uv run pytest` and `uv run ruff check .` pass.
+- [x] `uv run pytest` and `uv run ruff check .` pass.
 
 ## Notes
 - Deps: `uv add sqlalchemy "psycopg[binary]"`.
@@ -47,3 +47,4 @@ which integration tests run against the Compose DB when available and are skippe
 ## Log
 - 2026-11-27 planner: created
 - 2026-11-27 orchestrator: approved by human
+- 2026-11-27 orchestrator: implemented; reviewer APPROVE after 1 fix round(s)
