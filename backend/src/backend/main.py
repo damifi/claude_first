@@ -1,11 +1,27 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Response, status
 from pydantic import BaseModel
+from sqlalchemy.exc import OperationalError
 
-from backend.db import check_database, get_engine
+from backend.db import check_database, ensure_vector_extension, get_engine
 
-app = FastAPI(title="claude_first API")
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    try:
+        ensure_vector_extension(get_engine())
+    except OperationalError:
+        logger.warning("database unavailable at startup; vector extension not ensured")
+    yield
+
+
+app = FastAPI(title="claude_first API", lifespan=lifespan)
 
 
 class DbHealth(BaseModel):
