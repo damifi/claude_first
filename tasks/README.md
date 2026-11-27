@@ -3,14 +3,22 @@
 One Markdown file per task: `tasks/T-<NNN>-<short-slug>.md`. IDs are never reused.
 Features are specified in `docs/features/F-<NNN>-<slug>.md`; tasks reference their feature.
 
-## Status flow
-`backlog → ready → in_progress → review → done`   (any state → `blocked`, with a reason in the log)
+## Status
+Task files store only the **planning** statuses. Work in flight is derived from git/GitHub
+(by `/board` and `/next-task`) and never written to `main`, so `main` needs no bookkeeping
+commits.
 
+Stored in the file:
 - **backlog** – planned, not yet approved by the human
 - **ready** – approved; can be picked when all `depends_on` tasks are `done`
-- **in_progress** – an agent is working on it (only one at a time for now)
-- **review** – implemented, checks green, PR open; waiting for the human to merge
-- **done** – merged to `main`
+- **blocked** – needs a human decision; the reason is the last log line
+- **done** – set on the task branch in the PR's last commit, so it lands on `main` with the merge
+
+Derived (not stored):
+- **in progress** – a `task/<id>-<slug>` branch exists, no PR yet
+- **in review** – an open PR from that branch
+
+A task's branch is always `task/<id>-<slug>`, matching the file name `T-<NNN>-<slug>.md`.
 
 ## Template
 ```markdown
@@ -21,8 +29,6 @@ feature: F-001
 status: backlog
 area: backend        # backend | frontend | fullstack | infra
 depends_on: []       # e.g. [T-000]
-branch: null         # set when work starts, e.g. task/T-001-short-slug
-pr: null             # set when the PR is opened
 ---
 
 ## Goal

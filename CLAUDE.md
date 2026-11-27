@@ -52,7 +52,7 @@ Work is planned and executed through a file-based task board in `tasks/` (format
 - `/feature <idea>` – the **planner** subagent writes a spec + tasks; the human approves.
 - `/next-task [id]` – the main session orchestrates **test-writer** → **implementer** →
   **reviewer** on a `task/<id>-<slug>` branch and opens a PR. The human merges.
-- `/board [sync]` – show the board / mark merged tasks as done.
+- `/board` – read-only board: task files plus live branch/PR state from GitHub.
 
 Rules for all agents:
 - Never merge PRs, push to `main`, or force-push.

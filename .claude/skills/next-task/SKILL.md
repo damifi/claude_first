@@ -11,21 +11,26 @@ You are the **orchestrator** in the main session. You coordinate; the subagents 
 Requested task (optional): $ARGUMENTS
 
 ## 1. Pick the task
-- If a task id was given, use it. Otherwise choose the lowest-numbered task in `tasks/` with
-  `status: ready` whose `depends_on` tasks are all `done`.
-- If none qualifies, report the board state (what's blocked and why) and stop.
 - Make sure the working tree is clean and you are on an up-to-date `main`
-  (`git status`, `git switch main`, `git pull --ff-only`). If the tree isn't clean or the
-  fast-forward fails, stop and tell the user. Never reset, merge or rebase to fix it.
+  (`git status`, `git switch main`, `git pull --ff-only`, `git fetch --prune`). If the tree
+  isn't clean or the fast-forward fails, stop and tell the user. Never reset, merge or rebase.
+- Task files on `main` only store `backlog`, `ready`, `blocked` and `done`. Work in flight is
+  derived, so first collect it:
+  - open PRs: `gh pr list --state open --json number,headRefName,url`
+  - task branches: `git branch -r --list 'origin/task/*'` and `git branch --list 'task/*'`
+- If a task id was given, use it. Otherwise choose the lowest-numbered task with
+  `status: ready` whose `depends_on` tasks are all `done` **on `main`**, and which has **no**
+  open PR and **no** `task/<id>-*` branch (otherwise it is already being worked on).
+- If none qualifies, report the board state (as `/board` would) and stop.
 
 ## 2. Start
-- Create branch `task/<id>-<slug>`.
-- In the task file set `status: in_progress`, `branch: <branch>`, add a log line.
+- Create branch `task/<id>-<slug>` (slug from the task file name). Do not change the task file
+  yet: the branch itself marks the task as in progress.
 
 ## 3. Red – tests first
 Delegate to **test-writer** with the task file path. Verify from its report that the new tests
-exist and fail for the right reason. If it reports missing test infrastructure, mark the task
-`blocked` with the reason and stop.
+exist and fail for the right reason. If it reports missing test infrastructure, block the task
+(see "Blocking" below) and stop.
 Commit: `test(<id>): <summary>`.
 
 ## 4. Green – implement
@@ -41,29 +46,36 @@ Delegate to **reviewer** with the task file path and branch name.
   Nits you don't want fixed go into the PR body instead.
 - **Every change after a review needs a new review.** The PR is only opened for code exactly
   as the reviewer last approved it (plus task-file bookkeeping).
-- Still not approved after 2 fix rounds → set the task `blocked`, log the open findings, stop
-  and ask the user for guidance.
+- Still not approved after 2 fix rounds → block the task (see "Blocking"), log the open
+  findings, stop and ask the user for guidance.
 
 ## 6. Pull request
-- Tick the acceptance-criteria checkboxes, set `status: review`, add a log line, commit.
-- Push the branch, always naming it explicitly (`git push -u origin <branch>`, later
-  `git push origin <branch>`; a bare `git push` is denied), and open a PR with `gh pr create`: title `<id>: <title>`, body with goal,
-  criteria checklist, summary of changes, the reviewer's verdict and any nits, and new
-  dependencies. Record the PR URL in the task's `pr:` field (commit + push).
-- **Never merge.** The human merges; afterwards the task is set to `done` (by `/board sync`
-  or manually).
+- One bookkeeping commit on the task branch: tick the acceptance-criteria checkboxes, set
+  `status: done`, add a log line (`- <date> orchestrator: implemented; reviewer APPROVE after
+  <n> fix round(s)`). Commit `chore(<id>): mark done`. The status becomes true on `main` when
+  the human merges the PR, so no follow-up commit on `main` is ever needed.
+- Push the branch, always naming it explicitly (`git push -u origin <branch>`; a bare
+  `git push` is denied), and open a PR with `gh pr create`: title `<id>: <title>`, body with
+  goal, criteria checklist, summary of changes, the reviewer's verdict and any nits, and new
+  dependencies.
+- **Never merge.** The human merges.
 
 ## 7. Report
 Give the user: task id/title, PR link, test counts, review rounds, and anything that needs a
 human decision. Then switch back to `main`.
 
+## Blocking
+On the task branch: set `status: blocked`, add a log line with the reason, commit
+`chore(<id>): blocked`, and push the branch. `/board` reads the status from the branch, so the
+block is visible without touching `main`.
+
 ## Rules
 - Subagents can't see this conversation: always pass file paths and the relevant context.
-- **You only edit task files** (`tasks/*.md`: status, branch, pr, checkboxes, log). You never
+- **You only edit task files** (`tasks/*.md`: status, checkboxes, log). You never
   edit code, tests, configs or docs, not even a one-character fix. Delegate it, however small.
 - If the user asks for an unrelated change mid-task (e.g. a convention change), don't put it
   on the task branch. Finish or pause the task, then handle it separately (or via `/feature`).
-- Git: only `switch`, `add`, `commit`, `pull --ff-only` and pushing `task/*` branches.
+- Git: only `switch`, `add`, `commit`, `fetch`, `pull --ff-only` and pushing `task/*` branches.
   Never `reset`, `merge`, `rebase`, `stash` or push `main`. If git is in an unexpected
   state, stop and ask the user.
 - One task per invocation.

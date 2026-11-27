@@ -1,28 +1,38 @@
 ---
 name: board
-description: Show the task board grouped by status, or sync task statuses with merged pull requests. Use when the user asks about the board, progress, or what's next.
-argument-hint: "[sync]"
+description: Show the task board grouped by status, combining task files on main with live branch and pull-request state from GitHub. Read-only. Use when the user asks about the board, progress, or what's next.
 ---
 
-# /board – task board overview
+# /board – task board overview (read-only)
 
-Argument: $ARGUMENTS
+Task files on `main` store only `backlog`, `ready`, `blocked` and `done`. A task becomes
+`done` on `main` when its PR is merged (the PR itself contains the status change). Work in
+flight is **derived** from git and GitHub, never written to `main`.
 
-## Show (default)
-Read the frontmatter of every `tasks/T-*.md` file and print a compact table grouped by status
-(`in_progress`, `review`, `ready`, `blocked`, `backlog`, `done`) with id, title, area,
-depends_on and PR link. Below it, state which task `/next-task` would pick next and why,
-and list blocked tasks with their reason (last log line).
+## Gather
+- `git fetch --prune` (updates remote branches; does not touch your working tree)
+- Task files: frontmatter of every `tasks/T-*.md` **as on `origin/main`**
+  (`git show origin/main:tasks/<file>`), so the board is right even if you're on a branch.
+- Open PRs: `gh pr list --state open --json number,title,headRefName,url`
+- Task branches: `git branch -r --list 'origin/task/*'` plus local `git branch --list 'task/*'`
 
-## Sync (`/board sync`)
-For each task with `status: review` and a `pr:` URL, check it with `gh pr view <url> --json state`.
-If it is `MERGED`: switch to `main` and run `git pull --ff-only`, set the task to
-`status: done`, add a log line, and commit `chore: mark <ids> done`. Report what changed.
+## Derive each task's status (first match wins)
+1. File on `main` says `done` → **done**
+2. Open PR from `task/<id>-*` → **in review** (show PR link)
+3. A `task/<id>-*` branch exists → read the task file on that branch
+   (`git show <branch>:tasks/<file>`): `blocked` → **blocked** (last log line = reason),
+   otherwise **in progress**
+4. Otherwise the status from the file on `main` (`ready`, `backlog`, `blocked`)
 
-Git safety:
-- Only `switch`, `pull --ff-only`, `add` and `commit`. Never `reset`, `merge`, `rebase` or
-  `stash`, and never push `main` (the user pushes).
-- If the working tree isn't clean or the fast-forward fails (local `main` diverged from
-  `origin/main`), **stop**: show `git status` and `git log --oneline main origin/main -5`
-  and ask the user how to proceed.
-- Only edit `tasks/*.md`.
+## Output
+A compact table grouped as: in progress, in review, ready, blocked, backlog, done, with
+id, title, area, depends_on and PR link. Below it: which task `/next-task` would pick next and
+why, and the reason for each blocked task.
+
+Notes worth flagging to the user:
+- A branch whose PR was **closed without merging**: the task looks "in progress"; say so.
+- Merged PR but the task file on `main` isn't `done` (older tasks or a missed step): point it
+  out so the user can fix it.
+
+## Rules
+Never edit files, commit, switch branches, pull or push. This skill only reads.
