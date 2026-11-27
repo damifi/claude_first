@@ -6,7 +6,7 @@ status: review
 area: backend
 depends_on: []
 branch: task/T-002-backend-settings-database-url
-pr: null
+pr: https://github.com/damifi/claude_first/pull/2
 ---
 
 ## Goal
