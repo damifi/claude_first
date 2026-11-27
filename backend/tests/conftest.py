@@ -5,6 +5,7 @@ from backend.config import get_settings
 from backend.db import check_database, create_db_engine
 
 
+@pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     integration = [item for item in items if item.get_closest_marker("integration")]
     if not integration:
