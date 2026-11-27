@@ -2,7 +2,7 @@
 id: T-001
 title: Add Docker Compose service for PostgreSQL with pgvector
 feature: F-001
-status: in_progress
+status: review
 area: infra
 depends_on: []
 branch: task/T-001-docker-compose-pgvector
@@ -14,18 +14,18 @@ Let a developer start a local PostgreSQL with `pgvector` available using one com
 persistent data and a healthcheck.
 
 ## Acceptance criteria
-- [ ] `docker compose config` (run from repo root) succeeds and shows exactly one service `db`
+- [x] `docker compose config` (run from repo root) succeeds and shows exactly one service `db`
       using image `pgvector/pgvector:pg17`.
-- [ ] The `db` service mounts a named volume at `/var/lib/postgresql/data`.
-- [ ] The `db` service has a healthcheck based on `pg_isready`.
-- [ ] Host port, user, password and database name are overridable via `POSTGRES_PORT`,
+- [x] The `db` service mounts a named volume at `/var/lib/postgresql/data`.
+- [x] The `db` service has a healthcheck based on `pg_isready`.
+- [x] Host port, user, password and database name are overridable via `POSTGRES_PORT`,
       `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` with working local-dev defaults
       (no root `.env` required).
-- [ ] manual: `docker compose up -d` → `docker compose ps` shows `db` as `healthy` within ~30 s.
-- [ ] manual: `docker compose exec db psql -U <user> -d <db> -c "CREATE EXTENSION IF NOT EXISTS vector;"`
+- [x] manual: `docker compose up -d` → `docker compose ps` shows `db` as `healthy` within ~30 s.
+- [x] manual: `docker compose exec db psql -U <user> -d <db> -c "CREATE EXTENSION IF NOT EXISTS vector;"`
       succeeds (proves the extension is available in the image).
-- [ ] manual: data created in the DB survives `docker compose down` + `docker compose up -d`.
-- [ ] `CLAUDE.md` documents how to start/stop the DB (`docker compose up -d`, `docker compose down`,
+- [x] manual: data created in the DB survives `docker compose down` + `docker compose up -d`.
+- [x] `CLAUDE.md` documents how to start/stop the DB (`docker compose up -d`, `docker compose down`,
       `docker compose down -v` to wipe data).
 
 ## Notes
@@ -39,3 +39,4 @@ persistent data and a healthcheck.
 - 2026-11-27 planner: created
 - 2026-11-27 orchestrator: approved by human
 - 2026-11-27 orchestrator: started on task/T-001-docker-compose-pgvector
+- 2026-11-27 orchestrator: tests+impl done, reviewer APPROVE (round 1, nits fixed); PR opened
