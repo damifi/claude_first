@@ -3,8 +3,8 @@
 Project guide for Claude Code and its subagents. Keep it short and current.
 
 ## Project
-Learning project: a web app with an LLM-powered feature, built by AI agents.
-The product idea is not decided yet. Do not invent product features without a task.
+Learning project: a Personal Knowledge Q&A web app (RAG), built by AI agents.
+Do not invent product features without a task.
 
 ## Layout
 - `backend/`  – Python 3.13 + FastAPI. Package code in `backend/src/backend/`, tests in `backend/tests/`.
