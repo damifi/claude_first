@@ -2,7 +2,7 @@
 id: T-005
 title: Enable the pgvector extension on backend startup
 feature: F-001
-status: ready
+status: done
 area: backend
 depends_on: [T-003]
 branch: null
@@ -14,17 +14,17 @@ Ensure the `vector` extension exists in the database whenever the backend starts
 the backend unusable when the DB is down.
 
 ## Acceptance criteria
-- [ ] `ensure_vector_extension(engine)` executes `CREATE EXTENSION IF NOT EXISTS vector` and is
+- [x] `ensure_vector_extension(engine)` executes `CREATE EXTENSION IF NOT EXISTS vector` and is
       idempotent (calling it twice succeeds).
-- [ ] The FastAPI lifespan calls `ensure_vector_extension` on startup.
-- [ ] When the DB is unreachable at startup, the app still starts: a `TestClient(app)` context
+- [x] The FastAPI lifespan calls `ensure_vector_extension` on startup.
+- [x] When the DB is unreachable at startup, the app still starts: a `TestClient(app)` context
       can call `GET /api/health` and gets `200`, and a warning is logged (unit test, e.g. with an
       engine pointing at an unreachable port or a fake that raises; assert via `caplog`).
-- [ ] Integration test (marked `integration`): after calling `ensure_vector_extension` against
+- [x] Integration test (marked `integration`): after calling `ensure_vector_extension` against
       the Compose DB, `SELECT extname FROM pg_extension WHERE extname = 'vector'` returns one row.
-- [ ] Integration test: starting the app with `TestClient(app)` against the Compose DB results
+- [x] Integration test: starting the app with `TestClient(app)` against the Compose DB results
       in the `vector` extension being present.
-- [ ] `uv run pytest` and `uv run ruff check .` pass.
+- [x] `uv run pytest` and `uv run ruff check .` pass.
 
 ## Notes
 - Put `ensure_vector_extension` in `backend/src/backend/db.py`; wire it via a `lifespan`
@@ -36,3 +36,4 @@ the backend unusable when the DB is down.
 ## Log
 - 2026-11-27 planner: created
 - 2026-11-27 orchestrator: approved by human
+- 2026-11-27 orchestrator: implemented; reviewer APPROVE after 1 fix round(s)
