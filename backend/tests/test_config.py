@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-DEFAULT_URL = "postgresql+psycopg://app:app@localhost:5432/app"
+DEFAULT_URL = "postgresql+psycopg://app:app@127.0.0.1:5432/app"
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
