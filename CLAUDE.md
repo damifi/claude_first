@@ -26,6 +26,13 @@ Run backend commands from `backend/`, frontend commands from `frontend/`.
 
 Add Python deps with `uv add <pkg>` (dev: `uv add --dev <pkg>`). Never use pip directly.
 
+## Database
+PostgreSQL 17 + pgvector via `docker-compose.yml` (service `db`). Run from the repo root:
+- `docker compose up -d` – start (defaults: user/password/db `app`/`app`/`app`, port 5432;
+  override with `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT`)
+- `docker compose down` – stop, keep data (named volume `pgdata`)
+- `docker compose down -v` – stop and **wipe all data**
+
 ## Conventions
 - Type hints everywhere in Python; Pydantic models for request/response bodies.
 - Every change must keep lint, tests and the frontend build green.
