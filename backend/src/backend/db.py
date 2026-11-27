@@ -32,6 +32,12 @@ def check_database(engine: Engine) -> bool:
     return True
 
 
+def ensure_vector_extension(engine: Engine) -> None:
+    """Enable the pgvector extension (idempotent)."""
+    with engine.begin() as conn:
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+
+
 def get_session() -> Iterator[Session]:
     session = Session(get_engine())
     try:
