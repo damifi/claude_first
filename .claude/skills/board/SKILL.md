@@ -16,5 +16,13 @@ and list blocked tasks with their reason (last log line).
 
 ## Sync (`/board sync`)
 For each task with `status: review` and a `pr:` URL, check it with `gh pr view <url> --json state`.
-If it is `MERGED`: switch to `main` and pull, set the task to `status: done`, add a log line,
-and commit `chore: mark <ids> done`. Report what changed. Don't push unless the user asks.
+If it is `MERGED`: switch to `main` and run `git pull --ff-only`, set the task to
+`status: done`, add a log line, and commit `chore: mark <ids> done`. Report what changed.
+
+Git safety:
+- Only `switch`, `pull --ff-only`, `add` and `commit`. Never `reset`, `merge`, `rebase` or
+  `stash`, and never push `main` (the user pushes).
+- If the working tree isn't clean or the fast-forward fails (local `main` diverged from
+  `origin/main`), **stop**: show `git status` and `git log --oneline main origin/main -5`
+  and ask the user how to proceed.
+- Only edit `tasks/*.md`.

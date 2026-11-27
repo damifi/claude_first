@@ -27,6 +27,9 @@ If no idea was given, ask the user for one and stop.
      then ask again.
    - Reject → delete the created spec and task files.
 5. Commit the spec and task files on `main` with message `plan: F-<NNN> <title>`.
-   Do not push unless the user asks.
+   Never push `main`; tell the user to push.
+
+Only edit files in `docs/features/` and `tasks/`. Git: only `status`, `add`, `commit`; never
+`reset`, `merge`, `rebase` or `stash`. If git is in an unexpected state, stop and ask the user.
 
 Never start implementing in this skill. Implementation happens via `/next-task`.
