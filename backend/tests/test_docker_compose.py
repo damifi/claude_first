@@ -1,5 +1,6 @@
 """Tests for T-001: docker-compose.yml with PostgreSQL + pgvector."""
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -78,15 +79,7 @@ def test_docker_compose_config_succeeds_without_env_file() -> None:
         text=True,
         check=False,
     )
-    if (
-        "docker daemon" in result.stderr.lower()
-        and result.returncode != 0
-        and not COMPOSE_FILE.exists()
-    ):
-        pass
     assert result.returncode == 0, result.stderr
-    import json
-
     cfg = json.loads(result.stdout)
     assert list(cfg["services"].keys()) == ["db"]
     assert cfg["services"]["db"]["image"] == "pgvector/pgvector:pg17"
