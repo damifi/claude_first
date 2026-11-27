@@ -1,0 +1,36 @@
+# CLAUDE.md
+
+Project guide for Claude Code and its subagents. Keep it short and current.
+
+## Project
+Learning project: a web app with an LLM-powered feature, built by AI agents.
+The product idea is not decided yet. Do not invent product features without a task.
+
+## Layout
+- `backend/`  – Python 3.13 + FastAPI. Package code in `backend/src/backend/`, tests in `backend/tests/`.
+- `frontend/` – React 19 + TypeScript + Vite. Source in `frontend/src/`.
+- The Vite dev server proxies `/api/*` to the backend on `http://localhost:8000`.
+  All backend routes live under `/api`.
+
+## Commands
+Run backend commands from `backend/`, frontend commands from `frontend/`.
+
+| Task | Backend (`backend/`) | Frontend (`frontend/`) |
+|---|---|---|
+| Install deps | `uv sync` | `npm install` |
+| Dev server | `uv run fastapi dev src/backend/main.py` | `npm run dev` |
+| Tests | `uv run pytest` | _(not set up yet)_ |
+| Lint | `uv run ruff check .` | `npm run lint` (oxlint) |
+| Format | `uv run ruff format .` | _(not set up yet)_ |
+| Build / typecheck | – | `npm run build` |
+
+Add Python deps with `uv add <pkg>` (dev: `uv add --dev <pkg>`). Never use pip directly.
+
+## Conventions
+- Type hints everywhere in Python; Pydantic models for request/response bodies.
+- Every change must keep lint, tests and the frontend build green.
+- New backend behavior needs a pytest test.
+- Secrets go in `.env` (git-ignored). Never commit keys.
+
+## Environment
+- Windows 11. Shells: PowerShell and Git Bash. Prefer forward slashes in paths in code.

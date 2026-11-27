@@ -1,0 +1,4 @@
+# Normalize line endings in the repo; check out with the OS default.
+* text=auto eol=lf
+*.{cmd,bat,ps1} text eol=crlf
+*.{png,jpg,jpeg,gif,ico,webp,woff,woff2} binary
