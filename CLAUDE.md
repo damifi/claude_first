@@ -34,7 +34,8 @@ PostgreSQL 17 + pgvector via `docker-compose.yml` (service `db`). Run from the r
 - `docker compose down -v` – stop and **wipe all data**
 
 ## Conventions
-- Type hints everywhere in Python; Pydantic models for request/response bodies.
+- Type hints everywhere in Python, including tests (fixtures and test functions, e.g. `-> None`);
+  Pydantic models for request/response bodies.
 - Every change must keep lint, tests and the frontend build green.
 - New backend behavior needs a pytest test.
 - Secrets go in `.env` (git-ignored). Never commit keys.
