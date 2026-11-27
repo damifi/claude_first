@@ -32,9 +32,15 @@ question → embed → retrieve top-k chunks → prompt LLM with chunks → stre
 | LLM | **Postponed.** Accessed only through an `LLMProvider` interface; tests use a fake. See "LLM integration" below | open |
 | Embeddings | Local model via `fastembed` (free, no API key) | decided |
 | Vector store | PostgreSQL + `pgvector`, run locally via Docker Compose | decided |
+| DB access | Sync SQLAlchemy 2.x + psycopg 3 (`postgresql+psycopg://`); engine created lazily, never connects on import | decided |
 | Streaming | Server-Sent Events from FastAPI | proposed |
 
 Proposed decisions may be revisited; record changes here with a short reason.
+
+## Test strategy
+- Unit tests run without a database (sqlite or fakes).
+- Tests marked `integration` need the Compose Postgres DB; they are skipped with a visible
+  reason when it is unreachable. Integration tests are read-only (no schema or data changes).
 
 ## LLM integration (decision postponed)
 The retrieval half of the pipeline (upload, chunk, embed, store, search) is built first and

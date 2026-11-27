@@ -24,6 +24,10 @@ Run backend commands from `backend/`, frontend commands from `frontend/`.
 | Format | `uv run ruff format .` | _(not set up yet)_ |
 | Build / typecheck | – | `npm run build` |
 
+Integration tests (`@pytest.mark.integration`) need the DB: `docker compose up -d` (repo root),
+then `uv run pytest`. They are skipped if the DB is down; `uv run pytest -m "not integration"`
+runs unit tests only.
+
 Add Python deps with `uv add <pkg>` (dev: `uv add --dev <pkg>`). Never use pip directly.
 
 ## Database
