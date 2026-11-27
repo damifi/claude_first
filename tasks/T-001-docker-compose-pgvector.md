@@ -2,10 +2,10 @@
 id: T-001
 title: Add Docker Compose service for PostgreSQL with pgvector
 feature: F-001
-status: ready
+status: in_progress
 area: infra
 depends_on: []
-branch: null
+branch: task/T-001-docker-compose-pgvector
 pr: null
 ---
 
@@ -38,3 +38,4 @@ persistent data and a healthcheck.
 ## Log
 - 2026-11-27 planner: created
 - 2026-11-27 orchestrator: approved by human
+- 2026-11-27 orchestrator: started on task/T-001-docker-compose-pgvector
