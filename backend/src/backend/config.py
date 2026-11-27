@@ -10,7 +10,7 @@ ENV_FILE: Path = Path(__file__).resolve().parent.parent.parent / ".env"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://app:app@localhost:5432/app"
+    database_url: str = "postgresql+psycopg://app:app@127.0.0.1:5432/app"
 
 
 @lru_cache

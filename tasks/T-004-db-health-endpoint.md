@@ -2,7 +2,7 @@
 id: T-004
 title: Add GET /api/health/db reporting database connectivity
 feature: F-001
-status: ready
+status: done
 area: backend
 depends_on: [T-003]
 branch: null
@@ -14,19 +14,19 @@ Expose database connectivity via an HTTP endpoint so developers (and later the f
 whether the backend can reach Postgres.
 
 ## Acceptance criteria
-- [ ] `GET /api/health/db` returns `200` with body `{"database": "ok"}` when the DB check succeeds
+- [x] `GET /api/health/db` returns `200` with body `{"database": "ok"}` when the DB check succeeds
       (unit test with the check overridden via FastAPI dependency override; no live DB).
-- [ ] `GET /api/health/db` returns `503` with body `{"database": "unavailable"}` when the DB check
+- [x] `GET /api/health/db` returns `503` with body `{"database": "unavailable"}` when the DB check
       fails (unit test, no live DB); the body contains no exception text.
-- [ ] Response body is defined by a Pydantic model.
-- [ ] `GET /api/health` still returns `200 {"status": "ok"}` and does not touch the DB (existing
+- [x] Response body is defined by a Pydantic model.
+- [x] `GET /api/health` still returns `200 {"status": "ok"}` and does not touch the DB (existing
       test unchanged and passing).
-- [ ] Integration test (marked `integration`): with the Compose DB running, `GET /api/health/db`
+- [x] Integration test (marked `integration`): with the Compose DB running, `GET /api/health/db`
       returns `200 {"database": "ok"}`.
-- [ ] The default `DATABASE_URL` uses `127.0.0.1` instead of `localhost`
+- [x] The default `DATABASE_URL` uses `127.0.0.1` instead of `localhost`
       (`postgresql+psycopg://app:app@127.0.0.1:5432/app`) in `Settings` and
       `backend/.env.example`; the T-002 config tests expect the new default.
-- [ ] `uv run pytest` and `uv run ruff check .` pass.
+- [x] `uv run pytest` and `uv run ruff check .` pass.
 
 ## Notes
 - Endpoint in `backend/src/backend/main.py` (or a small router module); use `check_database`
@@ -43,3 +43,4 @@ whether the backend can reach Postgres.
 - 2026-11-27 planner: created
 - 2026-11-27 orchestrator: approved by human
 - 2026-11-27 orchestrator: added 127.0.0.1 default-URL criterion (human decision)
+- 2026-11-27 orchestrator: implemented; reviewer APPROVE after 0 fix round(s)
