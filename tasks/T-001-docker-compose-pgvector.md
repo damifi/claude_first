@@ -6,7 +6,7 @@ status: review
 area: infra
 depends_on: []
 branch: task/T-001-docker-compose-pgvector
-pr: null
+pr: https://github.com/damifi/claude_first/pull/1
 ---
 
 ## Goal
