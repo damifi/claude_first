@@ -29,12 +29,27 @@ question → embed → retrieve top-k chunks → prompt LLM with chunks → stre
 |---|---|---|
 | Backend | Python 3.13, FastAPI | decided |
 | Frontend | React + TypeScript (Vite) | decided |
-| LLM | Claude via Anthropic API (key in `backend/.env` as `ANTHROPIC_API_KEY`) | proposed |
-| Embeddings | Local model via `fastembed` (free, no API key) | proposed |
-| Vector store | SQLite + `sqlite-vec` (single file, no server) | proposed |
+| LLM | **Postponed.** Accessed only through an `LLMProvider` interface; tests use a fake. See "LLM integration" below | open |
+| Embeddings | Local model via `fastembed` (free, no API key) | decided |
+| Vector store | PostgreSQL + `pgvector`, run locally via Docker Compose | decided |
 | Streaming | Server-Sent Events from FastAPI | proposed |
 
 Proposed decisions may be revisited; record changes here with a short reason.
+
+## LLM integration (decision postponed)
+The retrieval half of the pipeline (upload, chunk, embed, store, search) is built first and
+needs no LLM. Until a provider is chosen:
+- All LLM calls go through an `LLMProvider` interface (e.g. `generate_answer(question, chunks)`
+  with a streaming variant). Code must not import a vendor SDK outside its provider module.
+- Tests and local development use a fake provider; no test may call a real LLM API.
+- Candidates: Claude via the Anthropic API (preferred), or a local model via Ollama for free dev.
+
+Cost guardrails once a paid API is used:
+- Hard monthly spend limit set in the provider console.
+- Small/cheap model by default; model name configurable via environment variable.
+- Cap retrieved context (top-k chunks, max chunk size) and `max_tokens` of the answer.
+- Prompt caching for the static system prompt.
+- Log token usage per request.
 
 ## Non-goals (for now)
 Deployment to the cloud, mobile UI, OCR of scanned PDFs.
