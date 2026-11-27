@@ -1,0 +1,32 @@
+---
+name: feature
+description: Plan a new feature idea into a spec and task files using the planner subagent, then get human approval. Use when the user wants to add a new feature or idea to the project.
+argument-hint: "<feature idea>"
+disable-model-invocation: true
+---
+
+# /feature – plan a new feature
+
+You are the **orchestrator** running in the main session. The feature idea is:
+
+> $ARGUMENTS
+
+If no idea was given, ask the user for one and stop.
+
+## Steps
+1. Delegate to the **planner** subagent. Pass it the idea verbatim plus any relevant context
+   from this conversation. Ask it to create the feature spec and task files with `status: backlog`.
+2. When it returns, read the created spec and tasks yourself and sanity-check them:
+   numbering, `depends_on` graph, testable acceptance criteria, sizing. Fix small format
+   problems directly; send bigger problems back to the planner.
+3. Present to the user: a short summary of the spec, the task table, and the open questions.
+4. **Approval gate:** ask the user to approve, adjust, or reject.
+   - Approve → set every task of this feature to `status: ready` and add a log line
+     `- <date> orchestrator: approved by human`.
+   - Adjust → apply the feedback (directly for small edits, via the planner for larger ones),
+     then ask again.
+   - Reject → delete the created spec and task files.
+5. Commit the spec and task files on `main` with message `plan: F-<NNN> <title>`.
+   Do not push unless the user asks.
+
+Never start implementing in this skill. Implementation happens via `/next-task`.

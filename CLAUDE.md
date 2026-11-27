@@ -34,3 +34,19 @@ Add Python deps with `uv add <pkg>` (dev: `uv add --dev <pkg>`). Never use pip d
 
 ## Environment
 - Windows 11. Shells: PowerShell and Git Bash. Prefer forward slashes in paths in code.
+
+## Product
+See `docs/PRODUCT.md` for the vision and technical decisions (Personal Knowledge Q&A / RAG).
+Feature specs live in `docs/features/`.
+
+## Agent workflow
+Work is planned and executed through a file-based task board in `tasks/` (format: `tasks/README.md`).
+- `/feature <idea>` – the **planner** subagent writes a spec + tasks; the human approves.
+- `/next-task [id]` – the main session orchestrates **test-writer** → **implementer** →
+  **reviewer** on a `task/<id>-<slug>` branch and opens a PR. The human merges.
+- `/board [sync]` – show the board / mark merged tasks as done.
+
+Rules for all agents:
+- Never merge PRs, push to `main`, or force-push.
+- Never weaken or skip tests to make them pass.
+- Stay within the task's scope; record new decisions in `docs/PRODUCT.md`.
