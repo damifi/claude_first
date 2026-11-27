@@ -55,6 +55,6 @@ def test_get_settings_returns_cached_instance():
 
 
 def test_env_example_documents_default_database_url():
-    lines = (BACKEND_DIR / ".env.example").read_text().splitlines()
+    lines = (BACKEND_DIR / ".env.example").read_text(encoding="utf-8").splitlines()
     assert f"DATABASE_URL={DEFAULT_URL}" in [line.strip() for line in lines]
     assert any(line.strip().startswith("#") for line in lines)
