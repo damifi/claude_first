@@ -2,7 +2,7 @@
 id: T-008
 title: Replace the Vite starter page with a minimal app shell
 feature: F-003
-status: ready
+status: done
 area: frontend
 depends_on: []
 ---
@@ -12,16 +12,16 @@ Replace the Vite starter content with an empty Knowledge Q&A shell (header with 
 empty main area) that later features can build on.
 
 ## Acceptance criteria
-- [ ] Rendering `App` shows a level-1 heading with the text "Knowledge Q&A" inside a `banner`
+- [x] Rendering `App` shows a level-1 heading with the text "Knowledge Q&A" inside a `banner`
       landmark (`<header>`).
-- [ ] Rendering `App` shows a `main` landmark that has no content (empty).
-- [ ] Rendering `App` shows none of the starter content: no "Get started" heading, no button
+- [x] Rendering `App` shows a `main` landmark that has no content (empty).
+- [x] Rendering `App` shows none of the starter content: no "Get started" heading, no button
       (e.g. "Count is 0"), no links (e.g. "Explore Vite", "GitHub").
-- [ ] The starter tests in `src/App.test.tsx` are replaced by tests for the criteria above.
-- [ ] Starter-only files are deleted and no longer referenced: `src/assets/hero.png`,
+- [x] The starter tests in `src/App.test.tsx` are replaced by tests for the criteria above.
+- [x] Starter-only files are deleted and no longer referenced: `src/assets/hero.png`,
       `src/assets/react.svg`, `src/assets/vite.svg`, `public/icons.svg`.
-- [ ] manual: `frontend/index.html` has `<title>Knowledge Q&amp;A</title>`.
-- [ ] `npm test`, `npm run lint`, `npm run format:check` and `npm run build` pass.
+- [x] manual: `frontend/index.html` has `<title>Knowledge Q&amp;A</title>`.
+- [x] `npm test`, `npm run lint`, `npm run format:check` and `npm run build` pass.
 
 ## Notes
 - Files: `frontend/src/App.tsx`, `frontend/src/App.test.tsx`, `frontend/src/App.css`,
@@ -37,3 +37,4 @@ empty main area) that later features can build on.
 ## Log
 - 2026-11-29 planner: created
 - 2026-11-29 orchestrator: approved by human
+- 2026-11-29 orchestrator: implemented; reviewer APPROVE after 0 fix round(s)
