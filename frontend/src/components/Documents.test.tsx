@@ -429,4 +429,64 @@ describe('Documents upload', () => {
     )
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
   })
+  function setupPendingList(post: () => Promise<Response>): {
+    list: ReturnType<typeof deferred<Response>>
+  } {
+    const list = deferred<Response>()
+    uploadFetch = vi.fn((_input: unknown, init?: RequestInit) =>
+      (init?.method ?? 'GET') === 'POST' ? post() : list.promise,
+    )
+    vi.stubGlobal('fetch', uploadFetch)
+    return { list }
+  }
+
+  it('keeps a document uploaded while the first list load is pending, as first item', async () => {
+    const { list } = setupPendingList(() =>
+      Promise.resolve(json(doc(2, 'fresh.txt'), 201)),
+    )
+    render(<Documents />)
+
+    await pickAndUpload('fresh.txt')
+    await screen.findByText(/fresh\.txt/)
+    list.resolve(json([doc(1, 'old.md')]))
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    })
+    const items = screen.getAllByRole('listitem')
+    expect(within(items[0]).getByText(/fresh\.txt/)).toBeInTheDocument()
+    expect(within(items[1]).getByText(/old\.md/)).toBeInTheDocument()
+  })
+
+  it('does not duplicate an uploaded document that the late list response already contains', async () => {
+    const { list } = setupPendingList(() =>
+      Promise.resolve(json(doc(2, 'fresh.txt'), 201)),
+    )
+    render(<Documents />)
+
+    await pickAndUpload('fresh.txt')
+    await screen.findByText(/fresh\.txt/)
+    list.resolve(json([doc(2, 'fresh.txt'), doc(1, 'old.md')]))
+
+    await screen.findByText(/old\.md/)
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(within(items[0]).getByText(/fresh\.txt/)).toBeInTheDocument()
+  })
+
+  it('shows an uploaded document even though the initial list load failed', async () => {
+    uploadFetch = vi.fn((_input: unknown, init?: RequestInit) =>
+      (init?.method ?? 'GET') === 'POST'
+        ? Promise.resolve(json(doc(2, 'fresh.txt'), 201))
+        : Promise.resolve(json({ detail: 'boom' }, 500)),
+    )
+    vi.stubGlobal('fetch', uploadFetch)
+    render(<Documents />)
+    await screen.findByText('Could not load documents.')
+
+    await pickAndUpload('fresh.txt')
+
+    const item = await screen.findByRole('listitem')
+    expect(item).toHaveTextContent('fresh.txt')
+  })
 })

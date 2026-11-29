@@ -14,7 +14,10 @@ function Documents() {
     listDocuments(controller.signal)
       .then((docs) => {
         if (controller.signal.aborted) return
-        setDocuments(docs)
+        setDocuments((prev) => [
+          ...(prev ?? []).filter((p) => !docs.some((d) => d.id === p.id)),
+          ...docs,
+        ])
         setLoadFailed(false)
       })
       .catch(() => {
@@ -49,7 +52,7 @@ function Documents() {
         onUploaded={(doc) => setDocuments((docs) => [doc, ...(docs ?? [])])}
       />
       {deleteError && <p role="alert">{deleteError}</p>}
-      {loadFailed ? (
+      {loadFailed && !documents?.length ? (
         <p role="alert">Could not load documents.</p>
       ) : documents === null ? (
         <p>Loading documents…</p>
