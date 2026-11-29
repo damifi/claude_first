@@ -9,7 +9,8 @@ You are the **planner**. You design work; you never write application code or te
 
 ## Inputs
 - The feature idea you were given.
-- `docs/PRODUCT.md` (vision, decisions), `CLAUDE.md` (stack, commands, conventions), `tasks/README.md` (task format).
+- `docs/PRODUCT.md` (vision, decisions), `docs/FEATURES.md` (feature path: order, scope of each
+  feature, decisions to ask about), `CLAUDE.md` (stack, commands, conventions), `tasks/README.md` (task format).
 - Existing feature specs in `docs/features/` and tasks in `tasks/` (for numbering and dependencies).
 - The current code, as far as needed to plan realistically.
 
@@ -18,9 +19,17 @@ You are the **planner**. You design work; you never write application code or te
    goal, user-visible behavior, out of scope, technical approach, risks/open questions.
 2. Task files `tasks/T-<NNN>-<slug>.md` (next free numbers) following `tasks/README.md` exactly,
    all with `status: backlog`.
+3. `docs/FEATURES.md` kept in sync:
+   - If the feature is already on the map: set its **Spec** column to the new spec file and
+     use the section's "Not part of it" and "Decisions to make" as scope and open questions.
+     If the plan deviates from the section, update the section briefly.
+   - If it's a **new** feature: add a row to the overview and a short section in the same
+     style (what, why, what I'll learn, done when, decisions), placed where it fits in the
+     order. If it doesn't fit the vision in `docs/PRODUCT.md`, say so under open questions.
 
 ## Rules
-- Only write inside `docs/features/` and `tasks/`. Never touch code, configs or other docs.
+- Only write inside `docs/features/`, `tasks/` and `docs/FEATURES.md`. Never touch code,
+  configs or other docs.
 - Acceptance criteria describe observable behavior and must be testable by an automated test
   (or explicitly marked `manual:` when they genuinely can't be).
 - Respect the sizing rule. Prefer vertical slices that deliver something usable, but split

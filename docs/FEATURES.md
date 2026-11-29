@@ -38,17 +38,20 @@ answers, so we build and check retrieval first.
 
 ## Overview
 
-| # | Feature | What I can do afterwards | LLM? | Status |
+| # | Feature | What I can do afterwards | LLM? | Spec |
 |---|---|---|---|---|
-| F-001 | Local PostgreSQL + pgvector | (infrastructure) | no | ✅ done |
-| F-002 | Frontend tests + Prettier | (infrastructure) | no | ✅ done |
-| F-003 | App shell with health status | See a real page with backend/DB status | no | ✅ done |
-| F-004 | Upload + document list | Upload txt/md files, see them listed, delete them | no | next |
-| F-005 | Indexing (chunk + embed + store) | Documents become searchable; list shows "indexed" | no | |
-| F-006 | Semantic search | Type a question, get the most relevant passages | no | |
-| F-007 | Q&A with an LLM | Get a written, streamed answer with sources | **yes** | |
-| F-008 | Evals | Measure search and answer quality with one command | yes | |
-| later | PDF, chat history, collections, hybrid search, … | | | |
+| F-001 | Local PostgreSQL + pgvector | (infrastructure) | no | `docs/features/F-001-local-postgres-pgvector.md` |
+| F-002 | Frontend tests + Prettier | (infrastructure) | no | `docs/features/F-002-frontend-testing-and-formatting.md` |
+| F-003 | App shell with health status | See a real page with backend/DB status | no | `docs/features/F-003-app-shell-with-health-status.md` |
+| F-004 | Upload + document list | Upload txt/md files, see them listed, delete them | no | – |
+| F-005 | Indexing (chunk + embed + store) | Documents become searchable; list shows "indexed" | no | – |
+| F-006 | Semantic search | Type a question, get the most relevant passages | no | – |
+| F-007 | Q&A with an LLM | Get a written, streamed answer with sources | **yes** | – |
+| F-008 | Evals | Measure search and answer quality with one command | yes | – |
+| later | PDF, chat history, collections, hybrid search, … | | | – |
+
+**Spec** is filled in when a feature is planned. Whether it's done is not tracked here: run
+`/board` (the task board is the only source of truth for status).
 
 ---
 
@@ -179,6 +182,17 @@ or worse.
 More ideas from retros are collected in `docs/ideas.md`.
 
 ---
+
+## Maintaining this file
+
+- **Planning a feature that's on the map** (`/feature …`): the planner fills in the Spec column
+  and uses the section's scope and decisions; if the plan differs, it updates the section.
+- **A new idea that isn't on the map:** just run `/feature` with it. The planner adds a row and
+  a short section where it fits in the order. Ideas from `/retro` (`docs/ideas.md`) come in
+  the same way.
+- **An idea that changes the vision** (e.g. multi-user, a different kind of app): decide that
+  first and update `docs/PRODUCT.md`, then plan it. The planner flags ideas that don't fit.
+- **Changing the order or dropping a feature:** edit this file by hand, or ask Claude.
 
 ## Glossary
 

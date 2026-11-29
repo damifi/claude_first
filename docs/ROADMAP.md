@@ -61,7 +61,6 @@ Add an `init-board` skill to bootstrap new projects; test on a second small proj
 
 ## Product features
 The feature path (what, why, order, glossary) lives in `docs/FEATURES.md`.
-Done: F-001 pgvector infra, F-002 frontend tests, F-003 app shell. Next: F-004 upload.
 The LLM provider must be decided before the Q&A feature (F-007).
 
 ## Working agreements

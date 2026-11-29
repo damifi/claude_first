@@ -25,11 +25,12 @@ If no idea was given, ask the user for one and stop.
      `- <date> orchestrator: approved by human`.
    - Adjust → apply the feedback (directly for small edits, via the planner for larger ones),
      then ask again.
-   - Reject → delete the created spec and task files.
-5. Commit the spec and task files on `main` with message `plan: F-<NNN> <title>`.
+   - Reject → delete the created spec and task files, and revert the planner's changes to
+     `docs/FEATURES.md` (`git checkout -- docs/FEATURES.md`).
+5. Commit the spec, task files and `docs/FEATURES.md` on `main` with message `plan: F-<NNN> <title>`.
    Never push `main`; tell the user to push.
 
-Only edit files in `docs/features/` and `tasks/`. Git: only `status`, `add`, `commit`; never
+Only edit files in `docs/features/`, `tasks/` and `docs/FEATURES.md`. Git: only `status`, `add`, `commit`; never
 `reset`, `merge`, `rebase` or `stash`. If git is in an unexpected state, stop and ask the user.
 
 Never start implementing in this skill. Implementation happens via `/next-task`.
