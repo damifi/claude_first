@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import OperationalError
 
 from backend.db import check_database, ensure_vector_extension, get_engine
+from backend.documents import router as documents_router
 from backend.migrations import run_migrations
 
 logger = logging.getLogger(__name__)
@@ -28,6 +29,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="claude_first API", lifespan=lifespan)
+app.include_router(documents_router)
 
 
 class DbHealth(BaseModel):
