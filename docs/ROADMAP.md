@@ -38,7 +38,8 @@ In this order:
    `tasks/` (scoped to task branches so `/learn` and pipeline sessions still work). Guards fail
    closed. Known gaps: file edits via Bash (`sed -i`, heredocs) and git aliases are not covered.
 3. **AI review in CI** ✅ (2026-11-29): `.github/workflows/ai-review.yml` runs
-   `anthropics/claude-code-action@v1` (Sonnet, subscription token) on every non-draft PR,
+   `anthropics/claude-code-action@v1` (Sonnet, subscription token) once per non-draft PR
+   (not on every push, to save Pro usage; `ai-review` label for another pass),
    independent of the session that wrote the code: inline comments + one summary comment with
    an advisory verdict, read-only tools only. Not a required check (LLM verdicts aren't
    deterministic enough to gate merges). Coverage: `pytest-cov` and `@vitest/coverage-v8`,
