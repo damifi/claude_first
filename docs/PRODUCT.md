@@ -43,6 +43,8 @@ Proposed decisions may be revisited; record changes here with a short reason.
 - Tests marked `integration` need the Compose Postgres DB; they are skipped with a visible
   reason when it is unreachable. Integration tests are read-only (no schema or data changes).
 - Frontend component tests: Vitest + React Testing Library + jsdom (`npm test`); no E2E yet.
+- Coverage is measured in CI (`pytest-cov` with branch coverage, `@vitest/coverage-v8`) and
+  shown in the job summary. Report only: no minimum threshold for now.
 
 ## LLM integration (decision postponed)
 The retrieval half of the pipeline (upload, chunk, embed, store, search) is built first and

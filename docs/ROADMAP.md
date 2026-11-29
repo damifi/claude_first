@@ -37,8 +37,12 @@ In this order:
    `-C`, chained commands); edit guard: on `task/*` branches the main session may only edit
    `tasks/` (scoped to task branches so `/learn` and pipeline sessions still work). Guards fail
    closed. Known gaps: file edits via Bash (`sed -i`, heredocs) and git aliases are not covered.
-3. **AI review in CI** on every PR, independent of the session that wrote the code.
-   Also: test coverage report (e.g. `pytest-cov`).
+3. **AI review in CI** ✅ (2026-11-29): `.github/workflows/ai-review.yml` runs
+   `anthropics/claude-code-action@v1` (Sonnet, subscription token) on every non-draft PR,
+   independent of the session that wrote the code: inline comments + one summary comment with
+   an advisory verdict, read-only tools only. Not a required check (LLM verdicts aren't
+   deterministic enough to gate merges). Coverage: `pytest-cov` and `@vitest/coverage-v8`,
+   tables in the CI job summaries, no threshold yet.
 5. **E2E tests with Playwright** (in CI), so UI criteria no longer need a manual check
    (mock `/api/*` with route interception for failure cases). Optionally an e2e-tester agent
    with a browser (Playwright MCP) for exploratory checks and screenshots in the PR.

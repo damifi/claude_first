@@ -20,6 +20,7 @@ Run backend commands from `backend/`, frontend commands from `frontend/`.
 | Install deps | `uv sync` | `npm install` |
 | Dev server | `uv run fastapi dev src/backend/main.py` | `npm run dev` |
 | Tests | `uv run pytest` | `npm test` (Vitest) |
+| Coverage | `uv run pytest --cov` | `npm run test:coverage` |
 | Lint | `uv run ruff check .` | `npm run lint` (oxlint) |
 | Format | `uv run ruff format .` | `npm run format` (check only: `npm run format:check`) |
 | Build / typecheck | – | `npm run build` |
@@ -32,7 +33,12 @@ runs unit tests only. With `REQUIRE_DB=1` an unreachable DB fails the run instea
 
 CI (`.github/workflows/ci.yml`) runs on every PR and push to `main`: backend lint, format check,
 tests incl. integration (Postgres/pgvector service container); frontend lint, format check,
-tests, build. A PR is only done when CI is green.
+tests, build. Coverage tables land in each job's summary (report only, no threshold).
+A PR is only done when CI is green.
+
+AI review (`.github/workflows/ai-review.yml`): on every non-draft PR, Claude reviews the diff
+independently and posts inline comments plus one summary comment (updated on re-runs).
+Advisory: it never blocks a merge. Needs the `CLAUDE_CODE_OAUTH_TOKEN` repo secret.
 
 Add Python deps with `uv add <pkg>` (dev: `uv add --dev <pkg>`). Never use pip directly.
 

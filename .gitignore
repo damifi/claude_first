@@ -5,11 +5,16 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 *.egg-info/
 
 # Node / frontend build output
 node_modules/
 dist/
+coverage/
 
 # Secrets & local config
 .env
