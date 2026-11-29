@@ -21,7 +21,7 @@ Run backend commands from `backend/`, frontend commands from `frontend/`.
 | Dev server | `uv run fastapi dev src/backend/main.py` | `npm run dev` |
 | Tests | `uv run pytest` | `npm test` (Vitest) |
 | Lint | `uv run ruff check .` | `npm run lint` (oxlint) |
-| Format | `uv run ruff format .` | _(not set up yet)_ |
+| Format | `uv run ruff format .` | `npm run format` (check only: `npm run format:check`) |
 | Build / typecheck | – | `npm run build` |
 
 Frontend test files live next to the code as `src/**/*.test.tsx`.

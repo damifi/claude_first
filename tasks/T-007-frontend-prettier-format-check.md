@@ -2,7 +2,7 @@
 id: T-007
 title: Add Prettier with format and format:check scripts to the frontend
 feature: F-002
-status: ready
+status: done
 area: frontend
 depends_on: [T-006]
 ---
@@ -12,16 +12,16 @@ Add an automated formatting standard for the frontend so agents and humans produ
 formatted code and a single command can verify it.
 
 ## Acceptance criteria
-- [ ] `npm run format:check` (from `frontend/`) exits with code 0 on the committed tree and does
+- [x] `npm run format:check` (from `frontend/`) exits with code 0 on the committed tree and does
       not modify any file.
-- [ ] `npm run format:check` exits non-zero and names the file when a misformatted file exists
+- [x] `npm run format:check` exits non-zero and names the file when a misformatted file exists
       under `frontend/` (verify once with a scratch file, e.g. `src/tmp.ts` containing
       `const  x = {a:1}`; delete it afterwards, do not commit it).
-- [ ] `npm run format` rewrites misformatted files so that `format:check` passes afterwards.
-- [ ] `dist/`, `node_modules/` and `package-lock.json` are not checked or rewritten.
-- [ ] `format:check` passes on a Windows checkout (no failures caused only by CRLF line endings).
-- [ ] `npm test`, `npm run lint` and `npm run build` still pass after the one-time reformat.
-- [ ] `CLAUDE.md` command table: frontend "Format" cell shows `npm run format`, and the format
+- [x] `npm run format` rewrites misformatted files so that `format:check` passes afterwards.
+- [x] `dist/`, `node_modules/` and `package-lock.json` are not checked or rewritten.
+- [x] `format:check` passes on a Windows checkout (no failures caused only by CRLF line endings).
+- [x] `npm test`, `npm run lint` and `npm run build` still pass after the one-time reformat.
+- [x] `CLAUDE.md` command table: frontend "Format" cell shows `npm run format`, and the format
       check `npm run format:check` is documented (e.g. in the same cell or a new "Format check"
       row), replacing "_(not set up yet)_".
 
@@ -44,3 +44,4 @@ formatted code and a single command can verify it.
 ## Log
 - 2026-11-29 planner: created
 - 2026-11-29 orchestrator: approved by human
+- 2026-11-29 orchestrator: implemented; reviewer APPROVE after 0 fix round(s)
