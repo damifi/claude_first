@@ -29,8 +29,9 @@ project permissions, local tooling (git, gh, Node, uv, Docker Desktop/WSL).
 
 ## Phase 3 – Harness (enforced safety net) ⏳ next
 In this order:
-1. **CI** (GitHub Actions): backend lint + tests incl. Postgres/pgvector service container,
-   frontend lint, tests, build.
+1. **CI** (GitHub Actions) ✅: `.github/workflows/ci.yml` – backend lint, format check, tests
+   incl. Postgres/pgvector service container (`REQUIRE_DB=1`: integration tests fail instead of
+   skip), frontend lint, format check, tests, build.
 2. **Hooks**: auto-format after edits (PostToolUse); PreToolUse git-safety hook (block
    reset/merge/rebase/push to main in any form); main session may only edit `tasks/`.
 3. **AI review in CI** on every PR, independent of the session that wrote the code.
