@@ -2,7 +2,7 @@
 id: T-011
 title: Add Alembic migrations and the documents table, applied on startup
 feature: F-004
-status: ready
+status: done
 area: backend
 depends_on: []
 ---
@@ -13,24 +13,24 @@ stored. Migrations run automatically at backend startup so dev, CI and Playwrigh
 without extra steps.
 
 ## Acceptance criteria
-- [ ] `uv run alembic upgrade head` (from `backend/`) creates the table `documents` with the
+- [x] `uv run alembic upgrade head` (from `backend/`) creates the table `documents` with the
       columns from F-004 (`id`, `filename`, `content_type`, `size_bytes`, `content_sha256`,
       `content`, `uploaded_at`), a unique constraint on `content_sha256`, and `uploaded_at`
       defaulting to the current time; running it a second time is a no-op.
-- [ ] Alembic reads the database URL from the app settings (`DATABASE_URL` / `backend/.env`),
+- [x] Alembic reads the database URL from the app settings (`DATABASE_URL` / `backend/.env`),
       not from `alembic.ini`.
-- [ ] A SQLAlchemy `Document` model maps the table; `uv run alembic check` reports no
+- [x] A SQLAlchemy `Document` model maps the table; `uv run alembic check` reports no
       difference between the model and the migrated schema (integration test).
-- [ ] On startup the lifespan calls `run_migrations(engine)` after `ensure_vector_extension`,
+- [x] On startup the lifespan calls `run_migrations(engine)` after `ensure_vector_extension`,
       with the engine from `get_engine()` (unit test with fakes, like the existing vector
       extension tests).
-- [ ] If the database is unreachable at startup (`OperationalError`), the app logs a warning
+- [x] If the database is unreachable at startup (`OperationalError`), the app logs a warning
       and still starts; other errors during migration stop startup (unit tests).
-- [ ] Integration test (marked `integration`): after `run_migrations`, the `documents` table
+- [x] Integration test (marked `integration`): after `run_migrations`, the `documents` table
       exists in the Compose DB with the expected columns.
-- [ ] Existing unit tests still pass without touching the real database (tests entering
+- [x] Existing unit tests still pass without touching the real database (tests entering
       `TestClient(app)` patch `run_migrations`).
-- [ ] `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .` pass.
+- [x] `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .` pass.
 
 ## Notes
 - `uv add alembic`. Suggested layout: `backend/alembic.ini` (CLI), migration environment in
@@ -50,3 +50,4 @@ without extra steps.
 ## Log
 - 2026-11-29 planner: created
 - 2026-11-29 orchestrator: approved by human
+- 2026-11-29 orchestrator: implemented; reviewer APPROVE after 1 fix round(s)
