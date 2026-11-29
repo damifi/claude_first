@@ -45,6 +45,25 @@ def upload(
     return client.post("/api/documents", files={"file": (name, data, content_type)})
 
 
+def upload_raw_filename(client: TestClient, name: str, data: bytes) -> httpx.Response:
+    """Send a multipart body with the file name verbatim.
+
+    httpx's `files=` percent-encodes control characters, so a NUL never reaches the
+    handler that way; a hand-built body (as a non-browser client could send) does.
+    """
+    boundary = "T012BOUNDARY"
+    head = (
+        f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\n'
+        "Content-Type: text/plain\r\n\r\n"
+    )
+    body = head.encode() + data + f"\r\n--{boundary}--\r\n".encode()
+    return client.post(
+        "/api/documents",
+        content=body,
+        headers={"content-type": f"multipart/form-data; boundary={boundary}"},
+    )
+
+
 def rows(session: Session) -> list[Document]:
     session.expire_all()
     return list(session.scalars(select(Document)))
@@ -202,6 +221,26 @@ def test_filename_longer_than_255_characters_returns_422(
     assert rows(session) == []
 
 
+@pytest.mark.parametrize("name", ["a\x00.txt", "a\x1f.md", "\x01notes.txt", "tab\there.txt"])
+def test_control_character_in_filename_returns_422(
+    client: TestClient, session: Session, name: str
+) -> None:
+    response = upload_raw_filename(client, name, b"hello")
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "File name contains invalid characters"}
+    assert rows(session) == []
+
+
+def test_unsupported_extension_wins_over_invalid_filename_characters(
+    client: TestClient, session: Session
+) -> None:
+    response = upload_raw_filename(client, "a\x00.pdf", b"hello")
+
+    assert response.status_code == 415
+    assert rows(session) == []
+
+
 def test_duplicate_content_returns_409_naming_existing_file(
     client: TestClient, session: Session
 ) -> None:
@@ -260,3 +299,31 @@ def test_upload_against_real_database_stores_row_and_cleans_up() -> None:
             for created in db.scalars(select(Document).where(Document.content_sha256 == digest)):
                 db.delete(created)
             db.commit()
+
+
+@pytest.mark.integration
+def test_nul_in_filename_returns_422_not_500_against_real_database() -> None:
+    app.dependency_overrides.clear()
+    data = b"integration nul filename test T-012 " + b"unique-c41e8d"
+    digest = hashlib.sha256(data).hexdigest()
+    engine = get_engine()
+    run_migrations(engine)  # fresh DB (e.g. CI) has no schema yet; idempotent
+
+    def cleanup() -> None:
+        with Session(engine) as db:
+            for old in db.scalars(select(Document).where(Document.content_sha256 == digest)):
+                db.delete(old)
+            db.commit()
+
+    cleanup()
+    try:
+        # raise_server_exceptions=False: today Postgres rejects the NUL and the request 500s
+        client = TestClient(app, raise_server_exceptions=False)
+        response = upload_raw_filename(client, "a\x00.txt", data)
+
+        assert response.status_code == 422
+        assert response.json() == {"detail": "File name contains invalid characters"}
+        with Session(engine) as db:
+            assert list(db.scalars(select(Document).where(Document.content_sha256 == digest))) == []
+    finally:
+        cleanup()
