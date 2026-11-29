@@ -2,7 +2,7 @@
 id: T-006
 title: Set up Vitest + React Testing Library with an example App test
 feature: F-002
-status: ready
+status: done
 area: frontend
 depends_on: []
 ---
@@ -13,24 +13,24 @@ React Testing Library, proven by one example test for the existing `App` compone
 frontend tasks can be done test-first.
 
 ## Acceptance criteria
-- [ ] `src/App.test.tsx` exists and contains at least these tests:
+- [x] `src/App.test.tsx` exists and contains at least these tests:
       - rendering `App` shows a heading with the text "Get started" (queried by role `heading`);
       - the button initially reads "Count is 0"; after one user click it reads "Count is 1".
-- [ ] `npm test` (from `frontend/`) runs the tests once without watch mode, needs no browser,
+- [x] `npm test` (from `frontend/`) runs the tests once without watch mode, needs no browser,
       dev server or backend, and exits with code 0 when all tests pass.
-- [ ] `npm test` exits non-zero when a test fails (verify manually once by temporarily breaking
+- [x] `npm test` exits non-zero when a test fails (verify manually once by temporarily breaking
       an assertion; do not commit the broken test).
-- [ ] Tests use jsdom as environment and jest-dom matchers (e.g. `toBeInTheDocument`) are
+- [x] Tests use jsdom as environment and jest-dom matchers (e.g. `toBeInTheDocument`) are
       available and type-checked.
-- [ ] `npm run build` passes, including type-checking `src/App.test.tsx` (no `any`/ts-ignore
+- [x] `npm run build` passes, including type-checking `src/App.test.tsx` (no `any`/ts-ignore
       workarounds).
-- [ ] `npm run lint` passes.
-- [ ] `CLAUDE.md` command table: frontend "Tests" cell shows `npm test` instead of
+- [x] `npm run lint` passes.
+- [x] `CLAUDE.md` command table: frontend "Tests" cell shows `npm test` instead of
       "_(not set up yet)_"; a short note says test files live next to the code as
       `src/**/*.test.tsx`.
-- [ ] `docs/PRODUCT.md` "Test strategy" has a line for frontend component tests
+- [x] `docs/PRODUCT.md` "Test strategy" has a line for frontend component tests
       (Vitest + React Testing Library + jsdom; no E2E yet).
-- [ ] The `App` component itself is unchanged.
+- [x] The `App` component itself is unchanged.
 
 ## Notes
 - **How TDD applies here (tooling task)**: the test-writer writes `src/App.test.tsx` first,
@@ -53,3 +53,4 @@ frontend tasks can be done test-first.
 ## Log
 - 2026-11-29 planner: created
 - 2026-11-29 orchestrator: approved by human
+- 2026-11-29 orchestrator: implemented; reviewer APPROVE after 0 fix round(s)
