@@ -27,7 +27,10 @@ You get a task file path and a branch name. Read the task file, its feature spec
 3. **Run the checks** from `CLAUDE.md` for every touched area: tests, lint, format check, build.
    Make sure the database is running (`docker compose ps`; if it's down, report it) so
    integration tests actually run. **Skipped tests are not passing tests**: report the
-   skipped count and whether any relevant test was skipped.
+   skipped count and whether any relevant test was skipped. If the backend changed, also run
+   `scripts/pytest-fresh-db.sh` (repo root; it creates and drops a throwaway empty database)
+   and report it as its own row in the checks table. A test that passes on the Compose DB but
+   fails there depends on leftover schema or data and will fail in CI: that is a **blocker**.
 4. **Review** each of these, in this order:
    - **Acceptance criteria**: for each criterion, is it met, and which test proves it?
      A criterion with no test, or with a test that would pass even without the implementation
