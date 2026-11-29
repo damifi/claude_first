@@ -2,12 +2,12 @@ import hashlib
 import re
 import unicodedata
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -122,3 +122,43 @@ def upload_document(
         raise _duplicate(winner.filename if winner else upload.filename) from exc
     session.refresh(document)
     return document
+
+
+@router.get("", response_model=list[DocumentOut])
+def list_documents(session: Annotated[Session, Depends(get_session)]) -> list[DocumentOut]:
+    """List document metadata (never the content), newest upload first."""
+    rows = session.execute(
+        select(
+            Document.id,
+            Document.filename,
+            Document.content_type,
+            Document.size_bytes,
+            Document.uploaded_at,
+        ).order_by(Document.uploaded_at.desc(), Document.id.desc())
+    )
+    return [
+        DocumentOut(
+            id=row.id,
+            filename=row.filename,
+            content_type=row.content_type,
+            size_bytes=row.size_bytes,
+            # Some drivers (SQLite) return naive values; stored times are UTC.
+            uploaded_at=row.uploaded_at
+            if row.uploaded_at.tzinfo
+            else row.uploaded_at.replace(tzinfo=UTC),
+        )
+        for row in rows
+    ]
+
+
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_document(
+    document_id: int,
+    session: Annotated[Session, Depends(get_session)],
+) -> Response:
+    """Delete one document by id."""
+    result = session.execute(delete(Document).where(Document.id == document_id))
+    session.commit()
+    if result.rowcount == 0:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
