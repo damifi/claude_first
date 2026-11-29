@@ -49,4 +49,4 @@ client from T-009, so the user sees at a glance if the app can work.
 ## Log
 - 2026-11-29 planner: created
 - 2026-11-29 orchestrator: approved by human
-- 2026-11-29 orchestrator: implemented; reviewer APPROVE after 0 fix round(s); manual criterion verified by reviewer by inspection only, human to confirm in the running app
+- 2026-11-29 orchestrator: implemented; reviewer APPROVE after 1 fix round(s) (minor test finding fixed on human request); manual criterion verified by reviewer by inspection only, human to confirm in the running app
