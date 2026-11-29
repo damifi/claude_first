@@ -65,6 +65,11 @@ Delegate to **reviewer** with the task file path and branch name. Keep each revi
   `status: done`, add a log line (`- <date> orchestrator: implemented; reviewer APPROVE after
   <n> fix round(s)`). Commit `chore(<id>): mark done`. The status becomes true on `main` when
   the human merges the PR, so no follow-up commit on `main` is ever needed.
+- In the same commit, record every **unfixed minor finding** (out of scope, or left after the
+  fix-round budget) in a `## Follow-ups` section of the task file, above `## Log`: one line
+  each, `- [minor] <file>: <problem> (review round <n> | AI review)`. Minor findings are real
+  issues, so they must outlive the PR; `/retro` reads them from the task files. Nits are not
+  recorded here: they stay in the PR body and the posted reviews.
 - Push the branch, always naming it explicitly (`git push -u origin <branch>`; a bare
   `git push` is denied), and open a PR with `gh pr create`: title `<id>: <title>`, body with
   goal, criteria checklist, summary of changes, review rounds and final verdict, open
@@ -102,7 +107,9 @@ Verify each finding against the code yourself; the AI reviewer can be wrong. The
   backend changes, commit `fix(<id>): address AI review`, new reviewer round, push, post the
   review, update the PR body). It counts as a fix round. If the budget is used up, don't
   decide alone: ask the user whether to fix it now or list it as a follow-up.
-- **Nits and out-of-scope findings** → add them to the PR body's follow-ups.
+- **Nits and out-of-scope findings** → add them to the PR body's follow-ups; out-of-scope
+  minor ones also go into the task file's `## Follow-ups` (see step 6; commit
+  `chore(<id>): record follow-ups` and push).
 - **Findings you consider wrong** → reply to the comment with the reason
   (`gh api repos/{owner}/{repo}/pulls/<pr>/comments/<id>/replies -f body=...`); never drop
   one silently.
