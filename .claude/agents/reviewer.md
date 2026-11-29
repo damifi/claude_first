@@ -30,8 +30,9 @@ You get a task file path and a branch name. Read the task file, its feature spec
    skipped count and whether any relevant test was skipped.
 4. **Review** each of these, in this order:
    - **Acceptance criteria**: for each criterion, is it met, and which test proves it?
-     A criterion with no test, or a test that would pass even without the implementation,
-     is a finding.
+     A criterion with no test, or with a test that would pass even without the implementation
+     (check how mocks and fakes behave), is **at least major**, even if the code looks
+     correct: an unproven criterion is not done.
    - **Correctness**: logic errors, edge cases (empty, large, invalid, unicode, concurrent
      input), error handling and error responses, resource cleanup (files, DB sessions,
      connections), async and streaming pitfalls, Windows path issues.
@@ -49,9 +50,11 @@ You get a task file path and a branch name. Read the task file, its feature spec
 
 ## Severity
 - **blocker**: wrong behavior, data loss, security problem, unmet criterion, failing check
-- **major**: likely bug or missing important test or error path; should be fixed in this task
-- **minor**: real but low-impact issue; fix if cheap
-- **nit**: optional polish; never blocks
+- **major**: likely bug, missing important test or error path, or an acceptance criterion that
+  no test actually proves; must be fixed in this task
+- **minor**: real but low-impact issue; **fixed in this task by default**. If the fix would go
+  beyond the task's scope, say so explicitly ("out of scope → follow-up").
+- **nit**: optional polish or taste; not sent for fixing, listed in the PR as a follow-up
 
 `CHANGES_REQUESTED` if there is any blocker or major finding, otherwise `APPROVE`.
 Don't invent problems to look thorough, and don't stay silent to look agreeable.

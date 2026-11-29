@@ -42,16 +42,20 @@ them yourself (see `CLAUDE.md`). Commit: `feat(<id>): <summary>` (or `fix`/`chor
 ## 5. Review loop (max 2 rounds of fixes)
 Delegate to **reviewer** with the task file path and branch name. Keep each review report
 **verbatim** (you post them on the PR in step 6); never shorten or rewrite them.
-- `Verdict: CHANGES_REQUESTED` (any blocker or major finding) → send the blocker and major
-  findings, plus minor ones that are cheap, to the agent that owns the files (**test-writer**
-  for test files, **implementer** for everything else). Re-run checks, commit
-  `fix(<id>): address review`, and review again.
-- `Verdict: APPROVE` → continue. Minor findings and nits you don't send for fixing are listed
-  in the PR body as follow-ups (they are also in the posted review).
+- Any **blocker, major or minor** finding (whatever the verdict) → send all of them to the
+  agent that owns the files (**test-writer** for test files, **implementer** for everything
+  else). Re-run checks, commit `fix(<id>): address review`, and review again. Don't judge
+  whether a minor finding is "worth it" and don't ask the user: minor findings are fixed by
+  default. Exception: minor findings the reviewer marked "out of scope → follow-up".
+- Only **nits** and out-of-scope minor findings are not sent for fixing. They are listed in
+  the PR body as follow-ups (they are also in the posted review).
+- `Verdict: APPROVE` with no remaining blocker, major or in-scope minor finding → continue.
+- If the fix-round budget is used up and only minor findings remain, open the PR anyway and
+  list them as follow-ups. Blocker or major findings left → block the task (below).
 - **Every change after a review needs a new review.** The PR is only opened for code exactly
   as the reviewer last approved it (plus task-file bookkeeping).
-- Still not approved after 2 fix rounds → block the task (see "Blocking"), log the open
-  findings, stop and ask the user for guidance.
+- Blocker or major findings still open after 2 fix rounds → block the task (see "Blocking"),
+  log the open findings, stop and ask the user for guidance.
 
 ## 6. Pull request
 - One bookkeeping commit on the task branch: tick the acceptance-criteria checkboxes, set

@@ -24,6 +24,8 @@ project permissions, local tooling (git, gh, Node, uv, Docker Desktop/WSL).
   red→green check, "what I checked") posted verbatim as PR comments; test-writer adds edge and
   error cases; skipped tests don't count as passing; new **retro** agent + `/retro` skill
   writing ≤5 ideas to `docs/ideas.md`.
+- Review policy tightened after PR #10: minor findings are fixed by default (only nits and
+  out-of-scope minors become follow-ups); a criterion no test actually proves is at least major.
 
 ## Phase 3 – Harness (enforced safety net) ⏳ next
 In this order:
@@ -32,7 +34,10 @@ In this order:
 2. **Hooks**: auto-format after edits (PostToolUse); PreToolUse git-safety hook (block
    reset/merge/rebase/push to main in any form); main session may only edit `tasks/`.
 3. **AI review in CI** on every PR, independent of the session that wrote the code.
-   Also: test coverage report (e.g. `pytest-cov`), E2E tests (Playwright) later.
+   Also: test coverage report (e.g. `pytest-cov`).
+5. **E2E tests with Playwright** (in CI), so UI criteria no longer need a manual check
+   (mock `/api/*` with route interception for failure cases). Optionally an e2e-tester agent
+   with a browser (Playwright MCP) for exploratory checks and screenshots in the PR.
 4. **Branch protection / rulesets on `main`** (PR + green checks required).
    Open decision: private repo on a free plan may not support this → make the repo public
    or use GitHub Pro.
