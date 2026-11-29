@@ -56,3 +56,4 @@ metadata in the `documents` table, following the contract in F-004.
 - 2026-11-29 planner: created
 - 2026-11-29 orchestrator: approved by human
 - 2026-11-29 orchestrator: implemented; reviewer APPROVE after 1 fix round(s)
+- 2026-11-29 orchestrator: CI failed (integration test assumed existing schema); fixed, reviewer APPROVE in round 3 (2 fix rounds total)
