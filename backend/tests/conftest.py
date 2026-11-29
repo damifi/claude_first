@@ -1,4 +1,5 @@
 import os
+from typing import Any
 
 import pytest
 from sqlalchemy.engine import make_url
@@ -29,3 +30,14 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     skip = pytest.mark.skip(reason=f"database not reachable at {url.host}:{url.port}")
     for item in integration:
         item.add_marker(skip)
+
+
+@pytest.fixture
+def no_migrations(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """Replace `backend.main.run_migrations` with a recorder so the lifespan never touches the DB.
+
+    Returns the list of engines it was called with. Use via `pytest.mark.usefixtures`.
+    """
+    calls: list[Any] = []
+    monkeypatch.setattr("backend.main.run_migrations", calls.append, raising=False)
+    return calls

@@ -10,6 +10,8 @@ from sqlalchemy.exc import OperationalError, ProgrammingError
 from backend.db import ensure_vector_extension
 from backend.main import app
 
+pytestmark = pytest.mark.usefixtures("no_migrations")
+
 
 class FakeConnection:
     def __init__(self) -> None:
