@@ -11,6 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 from backend.db import get_engine, get_session
 from backend.main import app
+from backend.migrations import run_migrations
 from backend.models import Base, Document
 
 MAX_BYTES = 1_048_576
@@ -237,6 +238,7 @@ def test_upload_against_real_database_stores_row_and_cleans_up() -> None:
     data = b"integration upload test T-012 " + b"unique-7f3a9c"
     digest = hashlib.sha256(data).hexdigest()
     engine = get_engine()
+    run_migrations(engine)  # fresh DB (e.g. CI) has no schema yet; idempotent
     try:
         with Session(engine) as db:  # remove leftovers of a previously aborted run
             for old in db.scalars(select(Document).where(Document.content_sha256 == digest)):
