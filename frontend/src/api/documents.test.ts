@@ -151,8 +151,9 @@ describe('uploadDocument', () => {
     const { url, method, init } = requestInfo()
     expect(url).toBe('/api/documents')
     expect(method).toBe('POST')
-    expect(init?.body).toBeInstanceOf(FormData)
-    const sent = (init?.body as FormData).get('file')
+    const body = init?.body
+    expect(body).toBeInstanceOf(FormData)
+    const sent = (body as FormData).get('file')
     expect(sent).toBeInstanceOf(File)
     expect((sent as File).name).toBe('notes.md')
     expect(await (sent as File).text()).toBe('hello')
@@ -177,7 +178,9 @@ describe('uploadDocument', () => {
     const f = new File(['x'], 'Übung №1 日本語.txt', { type: 'text/plain' })
     const result = await uploadDocument(f)
     expect(result.filename).toBe('Übung №1 日本語.txt')
-    const sent = (requestInfo().init?.body as FormData).get('file') as File
+    const body = requestInfo().init?.body
+    expect(body).toBeInstanceOf(FormData)
+    const sent = (body as FormData).get('file') as File
     expect(sent.name).toBe('Übung №1 日本語.txt')
   })
 
