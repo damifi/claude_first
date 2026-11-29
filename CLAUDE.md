@@ -28,7 +28,11 @@ Frontend test files live next to the code as `src/**/*.test.tsx`.
 
 Integration tests (`@pytest.mark.integration`) need the DB: `docker compose up -d` (repo root),
 then `uv run pytest`. They are skipped if the DB is down; `uv run pytest -m "not integration"`
-runs unit tests only.
+runs unit tests only. With `REQUIRE_DB=1` an unreachable DB fails the run instead (CI sets this).
+
+CI (`.github/workflows/ci.yml`) runs on every PR and push to `main`: backend lint, format check,
+tests incl. integration (Postgres/pgvector service container); frontend lint, format check,
+tests, build. A PR is only done when CI is green.
 
 Add Python deps with `uv add <pkg>` (dev: `uv add --dev <pkg>`). Never use pip directly.
 
