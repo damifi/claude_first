@@ -2,7 +2,7 @@
 id: T-009
 title: Add a frontend client that maps /api/health and /api/health/db to status values
 feature: F-003
-status: ready
+status: done
 area: frontend
 depends_on: []
 ---
@@ -13,20 +13,20 @@ and turn every possible outcome into a simple status value, so the UI (T-010) ne
 error handling of its own.
 
 ## Acceptance criteria
-- [ ] `fetchBackendStatus()` requests `/api/health` (relative URL, GET) and resolves to `'ok'`
+- [x] `fetchBackendStatus()` requests `/api/health` (relative URL, GET) and resolves to `'ok'`
       when the response is 200 with JSON body `{"status": "ok"}`.
-- [ ] `fetchBackendStatus()` resolves to `'unreachable'` for: a non-2xx response (e.g. 500, 502),
+- [x] `fetchBackendStatus()` resolves to `'unreachable'` for: a non-2xx response (e.g. 500, 502),
       a 200 with an unexpected body (e.g. `{"status": "down"}` or non-JSON), and a rejected
       `fetch` (network error). It never rejects.
-- [ ] `fetchDatabaseStatus()` requests `/api/health/db` (relative URL, GET) and resolves to
+- [x] `fetchDatabaseStatus()` requests `/api/health/db` (relative URL, GET) and resolves to
       `'ok'` for 200 `{"database": "ok"}` and to `'unavailable'` for 503
       `{"database": "unavailable"}`.
-- [ ] `fetchDatabaseStatus()` resolves to `'unknown'` for: any other status (e.g. 500, 502),
+- [x] `fetchDatabaseStatus()` resolves to `'unknown'` for: any other status (e.g. 500, 502),
       an unexpected body (a 200 whose body is not `{"database": "ok"}`, a 503 whose body is not
       `{"database": "unavailable"}`, a non-JSON body), and a rejected `fetch`. It never rejects.
-- [ ] Both functions accept an optional `AbortSignal` and pass it to `fetch`.
-- [ ] Unit tests cover every case above with a mocked global `fetch` (no real network, no MSW).
-- [ ] `npm test`, `npm run lint`, `npm run format:check` and `npm run build` pass.
+- [x] Both functions accept an optional `AbortSignal` and pass it to `fetch`.
+- [x] Unit tests cover every case above with a mocked global `fetch` (no real network, no MSW).
+- [x] `npm test`, `npm run lint`, `npm run format:check` and `npm run build` pass.
 
 ## Notes
 - Suggested module: `frontend/src/api/health.ts` with exported types, e.g.
@@ -43,3 +43,4 @@ error handling of its own.
 ## Log
 - 2026-11-29 planner: created
 - 2026-11-29 orchestrator: approved by human
+- 2026-11-29 orchestrator: implemented; reviewer APPROVE after 0 fix round(s)
