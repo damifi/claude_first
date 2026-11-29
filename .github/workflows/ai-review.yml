@@ -5,9 +5,12 @@ name: AI review
 # Auth: CLAUDE_CODE_OAUTH_TOKEN repo secret, created locally with `claude setup-token`.
 # PRs from forks are skipped by the action (secrets are not available there).
 
+# Runs once per PR, not on every push, to save subscription usage. For another pass after
+# bigger fixes, add the `ai-review` label (remove and re-add it for each further pass)
+# or re-run the job in the Actions tab.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, reopened, ready_for_review, labeled]
 
 concurrency:
   group: ai-review-${{ github.event.pull_request.number }}
@@ -18,7 +21,9 @@ permissions:
 
 jobs:
   review:
-    if: ${{ !github.event.pull_request.draft }}
+    if: >-
+      ${{ !github.event.pull_request.draft &&
+          (github.event.action != 'labeled' || github.event.label.name == 'ai-review') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

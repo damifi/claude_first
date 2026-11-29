@@ -36,8 +36,9 @@ tests incl. integration (Postgres/pgvector service container); frontend lint, fo
 tests, build. Coverage tables land in each job's summary (report only, no threshold).
 A PR is only done when CI is green.
 
-AI review (`.github/workflows/ai-review.yml`): on every non-draft PR, Claude reviews the diff
-independently and posts inline comments plus one summary comment (updated on re-runs).
+AI review (`.github/workflows/ai-review.yml`): once per non-draft PR (opened / reopened / ready
+for review, not on every push), Claude reviews the diff independently and posts inline comments
+plus one summary comment (updated on re-runs). Another pass: add the `ai-review` label.
 Advisory: it never blocks a merge. Needs the `CLAUDE_CODE_OAUTH_TOKEN` repo secret.
 
 Add Python deps with `uv add <pkg>` (dev: `uv add --dev <pkg>`). Never use pip directly.
