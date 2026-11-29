@@ -86,12 +86,12 @@ def _duplicate(existing_name: str) -> HTTPException:
 
 
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
-async def upload_document(
+def upload_document(
     file: UploadFile,
     session: Annotated[Session, Depends(get_session)],
 ) -> Document:
     """Validate and store one .txt or .md file."""
-    data = await file.read(MAX_BYTES + 1)
+    data = file.file.read(MAX_BYTES + 1)
     try:
         upload = validate_upload(file.filename or "", data)
     except UploadError as exc:

@@ -1,13 +1,15 @@
 import hashlib
 from collections.abc import Iterator
+from datetime import datetime
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from backend.db import get_session
+from backend.db import get_engine, get_session
 from backend.main import app
 from backend.models import Base, Document
 
@@ -38,7 +40,7 @@ def client(session: Session) -> Iterator[TestClient]:
 
 def upload(
     client: TestClient, name: str, data: bytes, content_type: str = "application/octet-stream"
-):  # noqa: ANN201
+) -> httpx.Response:
     return client.post("/api/documents", files={"file": (name, data, content_type)})
 
 
@@ -234,8 +236,6 @@ def test_upload_against_real_database_stores_row_and_cleans_up() -> None:
     app.dependency_overrides.clear()
     data = b"integration upload test T-012 " + b"unique-7f3a9c"
     digest = hashlib.sha256(data).hexdigest()
-    from backend.db import get_engine
-
     engine = get_engine()
     try:
         with Session(engine) as db:  # remove leftovers of a previously aborted run
@@ -246,6 +246,7 @@ def test_upload_against_real_database_stores_row_and_cleans_up() -> None:
         response = upload(TestClient(app), "integration.txt", data)
 
         assert response.status_code == 201
+        assert datetime.fromisoformat(response.json()["uploaded_at"]).tzinfo is not None
         doc_id = response.json()["id"]
         with Session(engine) as db:
             row = db.get(Document, doc_id)
