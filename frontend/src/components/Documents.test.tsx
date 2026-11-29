@@ -49,7 +49,7 @@ function setup(handlers: {
   list?: () => Promise<Response>
   del?: () => Promise<Response>
 }): void {
-  fetchMock = vi.fn((input: unknown, init?: RequestInit) => {
+  fetchMock = vi.fn((_input: unknown, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     if (method === 'DELETE') {
       return (
@@ -219,7 +219,9 @@ describe('Documents', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Could not delete notes.md.',
     )
-    expect(screen.getByText(/notes\.md/)).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('list')).getByText(/notes.md/),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Delete notes.md' }),
     ).toBeEnabled()
