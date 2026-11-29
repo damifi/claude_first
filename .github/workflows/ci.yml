@@ -50,6 +50,12 @@ jobs:
         run: uv run ruff format --check .
       - name: Tests (unit + integration)
         run: uv run pytest
+      # Claude Code hooks (.claude/hooks) use the backend's Python toolchain and ruff config.
+      - name: Hooks lint + tests
+        run: |
+          uv run ruff check --config pyproject.toml ../.claude/hooks
+          uv run ruff format --check --config pyproject.toml ../.claude/hooks
+          uv run pytest ../.claude/hooks -p no:cacheprovider
 
   frontend:
     runs-on: ubuntu-latest
