@@ -49,7 +49,7 @@ PostgreSQL 17 + pgvector via `docker-compose.yml` (service `db`). Run from the r
 
 ## Product
 See `docs/PRODUCT.md` for the vision and technical decisions (Personal Knowledge Q&A / RAG).
-Feature specs live in `docs/features/`.
+Feature specs live in `docs/features/`. Phases and current status: `docs/ROADMAP.md`.
 
 ## Agent workflow
 Work is planned and executed through a file-based task board in `tasks/` (format: `tasks/README.md`).
