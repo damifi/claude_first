@@ -59,6 +59,8 @@ Work is planned and executed through a file-based task board in `tasks/` (format
 - `/next-task [id]` – the main session orchestrates **test-writer** → **implementer** →
   **reviewer** on a `task/<id>-<slug>` branch and opens a PR. The human merges.
 - `/board` – read-only board: task files plus live branch/PR state from GitHub.
+- `/retro <feature>` – the **retro** subagent proposes ≤5 improvements (code, product, process)
+  into `docs/ideas.md` for the human to triage.
 
 Rules for all agents:
 - Never merge PRs, push to `main`, or force-push.

@@ -28,6 +28,8 @@ Requested task (optional): $ARGUMENTS
   yet: the branch itself marks the task as in progress.
 
 ## 3. Red – tests first
+Start the database first (`docker compose up -d` from the repo root; check with
+`docker compose ps`) so integration tests run in every step. Skipped tests prove nothing.
 Delegate to **test-writer** with the task file path. Verify from its report that the new tests
 exist and fail for the right reason. If it reports missing test infrastructure, block the task
 (see "Blocking" below) and stop.
@@ -38,12 +40,14 @@ Delegate to **implementer** with the task file path. Verify all checks are green
 them yourself (see `CLAUDE.md`). Commit: `feat(<id>): <summary>` (or `fix`/`chore` as fitting).
 
 ## 5. Review loop (max 2 rounds of fixes)
-Delegate to **reviewer** with the task file path and branch name.
-- `VERDICT: APPROVE` with no nits → continue.
-- `VERDICT: APPROVE` with nits you want fixed, or `VERDICT: CHANGES_REQUESTED` → send the
-  findings to the agent that owns the files (**test-writer** for test files, **implementer**
-  for everything else), re-run checks, commit `fix(<id>): address review`, and review again.
-  Nits you don't want fixed go into the PR body instead.
+Delegate to **reviewer** with the task file path and branch name. Keep each review report
+**verbatim** (you post them on the PR in step 6); never shorten or rewrite them.
+- `Verdict: CHANGES_REQUESTED` (any blocker or major finding) → send the blocker and major
+  findings, plus minor ones that are cheap, to the agent that owns the files (**test-writer**
+  for test files, **implementer** for everything else). Re-run checks, commit
+  `fix(<id>): address review`, and review again.
+- `Verdict: APPROVE` → continue. Minor findings and nits you don't send for fixing are listed
+  in the PR body as follow-ups (they are also in the posted review).
 - **Every change after a review needs a new review.** The PR is only opened for code exactly
   as the reviewer last approved it (plus task-file bookkeeping).
 - Still not approved after 2 fix rounds → block the task (see "Blocking"), log the open
@@ -56,13 +60,18 @@ Delegate to **reviewer** with the task file path and branch name.
   the human merges the PR, so no follow-up commit on `main` is ever needed.
 - Push the branch, always naming it explicitly (`git push -u origin <branch>`; a bare
   `git push` is denied), and open a PR with `gh pr create`: title `<id>: <title>`, body with
-  goal, criteria checklist, summary of changes, the reviewer's verdict and any nits, and new
-  dependencies.
+  goal, criteria checklist, summary of changes, review rounds and final verdict, open
+  follow-ups (unfixed minor findings and nits), and new dependencies.
+- Post **every review report** of this task as a PR comment, oldest first, each verbatim:
+  write it to a temp file and run `gh pr comment <pr> --body-file <file>`. Prefix later rounds
+  with `Review round <n>`. This makes the reviewer's work visible to the human.
 - **Never merge.** The human merges.
 
 ## 7. Report
-Give the user: task id/title, PR link, test counts, review rounds, and anything that needs a
-human decision. Then switch back to `main`.
+Give the user: task id/title, PR link, test counts (passed/failed/skipped), review rounds,
+the final review's findings in one line each, and anything that needs a human decision.
+If this was the last open task of its feature, suggest `/retro F-<NNN>` after merging.
+Then switch back to `main`.
 
 ## Blocking
 On the task branch: set `status: blocked`, add a log line with the reason, commit

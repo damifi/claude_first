@@ -12,14 +12,18 @@ project permissions, local tooling (git, gh, Node, uv, Docker Desktop/WSL).
 
 ## Phase 2 – Agents + task board ✅ (one gap)
 - Subagents: planner, test-writer, implementer, reviewer (`.claude/agents/`).
-- Orchestrator = main session driven by skills: `/feature`, `/next-task`, `/board`
+- Orchestrator = main session driven by skills: `/feature`, `/next-task`, `/board`, `/retro`
   (subagents cannot spawn subagents, so the orchestrator is not an agent file).
 - File-based board in `tasks/`; in-flight status derived from branches/PRs (no sync commits).
 - Validated with F-001 (pgvector infra, T-001..T-005).
 - Lessons from the first run: the orchestrator edited code itself and a prefix deny rule was
   bypassed (`git reset -q --hard`). Fixed by stricter skill rules and a broader deny list;
   real enforcement follows in phase 3.
-- **Open gap:** frontend test runner (Vitest + RTL) and Prettier → F-002.
+- Frontend test runner (Vitest + RTL) and Prettier added via F-002.
+- Pipeline improvements (2026-11-29): structured reviewer report (criteria table, severities,
+  red→green check, "what I checked") posted verbatim as PR comments; test-writer adds edge and
+  error cases; skipped tests don't count as passing; new **retro** agent + `/retro` skill
+  writing ≤5 ideas to `docs/ideas.md`.
 
 ## Phase 3 – Harness (enforced safety net) ⏳ next
 In this order:
@@ -28,6 +32,7 @@ In this order:
 2. **Hooks**: auto-format after edits (PostToolUse); PreToolUse git-safety hook (block
    reset/merge/rebase/push to main in any form); main session may only edit `tasks/`.
 3. **AI review in CI** on every PR, independent of the session that wrote the code.
+   Also: test coverage report (e.g. `pytest-cov`), E2E tests (Playwright) later.
 4. **Branch protection / rulesets on `main`** (PR + green checks required).
    Open decision: private repo on a free plan may not support this → make the repo public
    or use GitHub Pro.
@@ -53,7 +58,7 @@ Add an `init-board` skill to bootstrap new projects; test on a second small proj
 | Feature | Status |
 |---|---|
 | F-001 Local PostgreSQL + pgvector, wired into the backend | ✅ done |
-| F-002 Frontend tests (Vitest + RTL) + Prettier | planned |
+| F-002 Frontend tests (Vitest + RTL) + Prettier | ✅ done |
 | Document upload → chunk → embed (fastembed) → store; list/delete in UI | next after phase 3 |
 | Ask questions with streamed, cited answers (LLM behind `LLMProvider` interface) | later; LLM choice open |
 

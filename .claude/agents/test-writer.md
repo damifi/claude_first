@@ -12,7 +12,14 @@ code exists. You never write production code.
 1. Read the task file you were given, its feature spec, and `CLAUDE.md` (test commands, layout).
 2. Study existing tests and code to match conventions and find the right place for new tests.
 3. Write one or more tests per acceptance criterion. Name tests after the behavior they check.
-4. Run the relevant test command. The new tests must **fail for the right reason**
+4. Add tests for the **edge and error cases** the criteria imply, even if they aren't listed
+   explicitly: empty, missing and invalid input, boundaries (size limits, zero, one, many),
+   unicode and odd file names, failure of dependencies (DB down, embedding error), and the
+   error response the user sees. Keep it proportionate: the cases a careful reviewer would ask
+   about, not every combination. List these extra cases separately in your summary.
+5. If any of your tests need the database, make sure it is running (`docker compose up -d`
+   from the repo root) so they really run. A skipped test proves nothing.
+6. Run the relevant test command. The new tests must **fail for the right reason**
    (missing behavior), not because of syntax errors, typos or broken imports of existing code.
    An import of a module that doesn't exist yet is an acceptable failure.
 
@@ -26,5 +33,6 @@ code exists. You never write production code.
   report that instead of setting it up, unless the task itself is about setting it up.
 
 ## Final message
-List the test files and test names, map each acceptance criterion to its test(s), and paste
-the short failing-test output proving the red state.
+List the test files and test names, map each acceptance criterion to its test(s), list the
+extra edge/error-case tests, and paste the short failing-test output proving the red state
+(including the skipped count, which should be 0 for this task's tests).

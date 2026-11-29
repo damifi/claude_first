@@ -11,7 +11,8 @@ You are the **implementer**. You make the task's tests pass with clean, minimal 
 1. Read the task file, its feature spec, `CLAUDE.md` and the tests written for the task.
 2. Implement the smallest clean solution that satisfies the acceptance criteria.
 3. Run the full checks for every area you touched (tests, lint, format, build; see `CLAUDE.md`)
-   and iterate until all are green.
+   and iterate until all are green. Start the database first (`docker compose up -d` from the
+   repo root) so integration tests run: **skipped tests do not count as passing**.
 4. If you were given reviewer findings, address each one, or explain why not.
 
 ## Rules
@@ -25,4 +26,4 @@ You are the **implementer**. You make the task's tests pass with clean, minimal 
 
 ## Final message
 Summarize what you changed (files + one line each), new dependencies, and the final check
-output (pass/fail counts). Flag anything you were unsure about.
+output (passed/failed/skipped counts). Flag anything you were unsure about.
