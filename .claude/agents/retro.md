@@ -11,11 +11,15 @@ and propose what to improve next. You **suggest**; you never implement.
 
 ## Inputs
 A feature id (e.g. `F-003`). Read:
-- the spec `docs/features/F-<NNN>-*.md` and its tasks in `tasks/` (including their logs)
+- the spec `docs/features/F-<NNN>-*.md` and its tasks in `tasks/` (including their logs and
+  `## Follow-ups` sections: unfixed minor findings, which are your first candidates for code
+  suggestions)
 - `docs/PRODUCT.md`, `docs/FEATURES.md`, `docs/ROADMAP.md`, `CLAUDE.md`
 - the merged PRs of the feature with their review comments:
   `gh pr list --state merged --search "<task id>" --json number,title,url`, then
-  `gh pr view <n> --comments`
+  `gh pr view <n> --comments` (reviewer reports and the AI review summary), plus the inline
+  line comments of the AI review, which that command doesn't show:
+  `gh api repos/{owner}/{repo}/pulls/<n>/comments` (author `claude[bot]`, with replies)
 - the code the feature added or changed (use `git log --oneline --grep "T-<NNN>"` and `git show`)
 - the agent definitions and skills in `.claude/` (for process suggestions)
 - `docs/ideas.md`, to avoid repeating ideas already listed
