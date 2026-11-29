@@ -36,6 +36,9 @@ metadata in the `documents` table, following the contract in F-004.
       for `get_session`; no real database.
 - [x] Integration test (marked `integration`): an upload against the Compose DB returns `201`
       and the row exists; the test deletes the row it created.
+- [x] A file name containing a control character (Unicode category Cc, e.g. NUL) → `422`
+      `{"detail": "File name contains invalid characters"}` and no row (added after the AI review
+      on PR #18; approved by the human).
 - [x] `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .` pass.
 
 ## Notes
@@ -57,3 +60,4 @@ metadata in the `documents` table, following the contract in F-004.
 - 2026-11-29 orchestrator: approved by human
 - 2026-11-29 orchestrator: implemented; reviewer APPROVE after 1 fix round(s)
 - 2026-11-29 orchestrator: CI failed (integration test assumed existing schema); fixed, reviewer APPROVE in round 3 (2 fix rounds total)
+- 2026-11-29 orchestrator: AI review finding (control characters in file name → 500 on Postgres) fixed with human approval; reviewer APPROVE in round 4
