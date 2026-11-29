@@ -60,13 +60,9 @@ prompts are stable. Agents must stay stack-agnostic (read commands from `CLAUDE.
 Add an `init-board` skill to bootstrap new projects; test on a second small project.
 
 ## Product features
-| Feature | Status |
-|---|---|
-| F-001 Local PostgreSQL + pgvector, wired into the backend | ✅ done |
-| F-002 Frontend tests (Vitest + RTL) + Prettier | ✅ done |
-| Document upload → chunk → embed (fastembed) → store; list/delete in UI | next after phase 3 |
-| Ask questions with streamed, cited answers (LLM behind `LLMProvider` interface) | later; LLM choice open |
-| **Evals**: golden question set, retrieval and answer quality metrics, LLM-as-judge | right after the Q&A feature |
+The feature path (what, why, order, glossary) lives in `docs/FEATURES.md`.
+Done: F-001 pgvector infra, F-002 frontend tests, F-003 app shell. Next: F-004 upload.
+The LLM provider must be decided before the Q&A feature (F-007).
 
 ## Working agreements
 - `/clear` (or a fresh session) before every `/next-task`; state lives in files and on GitHub.
