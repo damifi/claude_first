@@ -25,7 +25,11 @@
       "Bash(git push origin task/*)",
       "Bash(gh pr create *)",
       "Bash(gh pr view *)",
-      "Bash(gh pr list *)"
+      "Bash(gh pr list *)",
+      "Bash(gh pr comment *)",
+      "Bash(docker compose up -d)",
+      "Bash(docker compose ps *)",
+      "Bash(docker compose ps)"
     ],
     "deny": [
       "Read(./**/.env)",
