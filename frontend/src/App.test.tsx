@@ -1,8 +1,34 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import App from './App'
 
 describe('App shell', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: unknown) =>
+        Promise.resolve(
+          String(input) === '/api/health/db'
+            ? new Response(JSON.stringify({ database: 'ok' }), { status: 200 })
+            : new Response(JSON.stringify({ status: 'ok' }), { status: 200 }),
+        ),
+      ),
+    )
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the service status indicator inside the banner landmark', async () => {
+    render(<App />)
+
+    const banner = screen.getByRole('banner')
+
+    expect(within(banner).getByLabelText('Service status')).toBeInTheDocument()
+    expect(await screen.findByText('Database: ok')).toBeInTheDocument()
+  })
+
   it('shows the app name as a level-1 heading inside the banner landmark', () => {
     render(<App />)
 
