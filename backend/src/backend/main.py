@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import OperationalError
 
 from backend.db import check_database, ensure_vector_extension, get_engine
+from backend.migrations import run_migrations
 
 logger = logging.getLogger(__name__)
 
@@ -15,10 +16,12 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
-        ensure_vector_extension(get_engine())
+        engine = get_engine()
+        ensure_vector_extension(engine)
+        run_migrations(engine)
     except OperationalError as exc:
         logger.warning(
-            "database unavailable at startup (%s); vector extension not ensured",
+            "database unavailable at startup (%s); vector extension and migrations not applied",
             type(exc).__name__,
         )
     yield

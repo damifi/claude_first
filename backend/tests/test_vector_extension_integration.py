@@ -21,6 +21,7 @@ def test_ensure_vector_extension_is_idempotent() -> None:
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("no_migrations")
 def test_app_startup_enables_vector_extension(monkeypatch: pytest.MonkeyPatch) -> None:
     app.dependency_overrides.clear()
     received: list[Engine] = []

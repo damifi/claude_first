@@ -34,6 +34,7 @@ question → embed → retrieve top-k chunks → prompt LLM with chunks → stre
 | Vector store | PostgreSQL + `pgvector`, run locally via Docker Compose | decided |
 | DB access | Sync SQLAlchemy 2.x + psycopg 3 (`postgresql+psycopg://`); engine created lazily, never connects on import | decided |
 | pgvector setup | On startup the backend runs `CREATE EXTENSION IF NOT EXISTS vector`. DB unreachable: log a warning and start anyway. Other errors stop startup, e.g. `InsufficientPrivilege` (pgvector is not a trusted extension, so an admin must pre-create it for such users). Likely moves into the first Alembic migration | decided |
+| Schema migrations | Alembic. Migrations run automatically at backend startup (`run_migrations`, after the pgvector step; DB unreachable: warn and start anyway), so dev, CI and E2E get the schema without extra steps | decided |
 | Streaming | Server-Sent Events from FastAPI | proposed |
 
 Proposed decisions may be revisited; record changes here with a short reason.
@@ -41,7 +42,7 @@ Proposed decisions may be revisited; record changes here with a short reason.
 ## Test strategy
 - Unit tests run without a database (sqlite or fakes).
 - Tests marked `integration` need the Compose Postgres DB; they are skipped with a visible
-  reason when it is unreachable. Integration tests are read-only (no schema or data changes).
+  reason when it is unreachable. Integration tests and the startup migration may change the schema (via Alembic) and write rows, provided each test deletes what it creates.
 - Frontend component tests: Vitest + React Testing Library + jsdom (`npm test`).
 - E2E: Playwright (`npm run e2e`, Chromium only) against the real stack for user flows;
   error states via `page.route` interception. Few tests, one per user-visible flow.
