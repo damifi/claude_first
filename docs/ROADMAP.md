@@ -39,9 +39,10 @@ In this order:
 5. **E2E tests with Playwright** (in CI), so UI criteria no longer need a manual check
    (mock `/api/*` with route interception for failure cases). Optionally an e2e-tester agent
    with a browser (Playwright MCP) for exploratory checks and screenshots in the PR.
-4. **Branch protection / rulesets on `main`** (PR + green checks required).
-   Open decision: private repo on a free plan may not support this → make the repo public
-   or use GitHub Pro.
+4. **Branch protection / rulesets on `main`** ✅ (2026-11-29): repo made public; ruleset
+   "main protection" requires a PR with green `backend` + `frontend` checks (0 approvals),
+   blocks force-push and deletion. Repo admins may bypass (for the human's direct docs commits);
+   agents share the human's login, so the git-safety hook must stop them from pushing `main`.
 
 ## Phase 4 – Autonomy ⬜
 - Parallel work: git worktree per task, separate test DB per worktree, claim a task by pushing
