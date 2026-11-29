@@ -27,7 +27,7 @@ project permissions, local tooling (git, gh, Node, uv, Docker Desktop/WSL).
 - Review policy tightened after PR #10: minor findings are fixed by default (only nits and
   out-of-scope minors become follow-ups); a criterion no test actually proves is at least major.
 
-## Phase 3 – Harness (enforced safety net) ⏳ next
+## Phase 3 – Harness (enforced safety net) ✅
 In this order:
 1. **CI** (GitHub Actions) ✅: `.github/workflows/ci.yml` – backend lint, format check, tests
    incl. Postgres/pgvector service container (`REQUIRE_DB=1`: integration tests fail instead of
@@ -44,7 +44,11 @@ In this order:
    an advisory verdict, read-only tools only. Not a required check (LLM verdicts aren't
    deterministic enough to gate merges). Coverage: `pytest-cov` and `@vitest/coverage-v8`,
    tables in the CI job summaries, no threshold yet.
-5. **E2E tests with Playwright** (in CI), so UI criteria no longer need a manual check
+5. **E2E tests with Playwright** ✅ (2026-11-29): `frontend/e2e/`, `npm run e2e`, CI job `e2e`
+   (Chromium, real backend + Postgres service, trace/screenshots as artifact on failure);
+   test-writer picks Playwright for user-flow criteria. Exploratory e2e agent: deferred until
+   F-004 shows whether it's worth it. Original plan:
+   E2E tests in CI, so UI criteria no longer need a manual check
    (mock `/api/*` with route interception for failure cases). Optionally an e2e-tester agent
    with a browser (Playwright MCP) for exploratory checks and screenshots in the PR.
 4. **Branch protection / rulesets on `main`** ✅ (2026-11-29): repo made public; ruleset

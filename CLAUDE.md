@@ -21,11 +21,14 @@ Run backend commands from `backend/`, frontend commands from `frontend/`.
 | Dev server | `uv run fastapi dev src/backend/main.py` | `npm run dev` |
 | Tests | `uv run pytest` | `npm test` (Vitest) |
 | Coverage | `uv run pytest --cov` | `npm run test:coverage` |
+| E2E (Playwright) | – | `npm run e2e` (starts backend + Vite; needs the DB) |
 | Lint | `uv run ruff check .` | `npm run lint` (oxlint) |
 | Format | `uv run ruff format .` | `npm run format` (check only: `npm run format:check`) |
 | Build / typecheck | – | `npm run build` |
 
-Frontend test files live next to the code as `src/**/*.test.tsx`.
+Frontend test files live next to the code as `src/**/*.test.tsx`. Playwright E2E tests live in
+`frontend/e2e/*.spec.ts` and run against the real stack (Vite → FastAPI → Postgres); failure
+states are simulated with `page.route`. First run: `npx playwright install chromium`.
 
 Integration tests (`@pytest.mark.integration`) need the DB: `docker compose up -d` (repo root),
 then `uv run pytest`. They are skipped if the DB is down; `uv run pytest -m "not integration"`
@@ -33,7 +36,8 @@ runs unit tests only. With `REQUIRE_DB=1` an unreachable DB fails the run instea
 
 CI (`.github/workflows/ci.yml`) runs on every PR and push to `main`: backend lint, format check,
 tests incl. integration (Postgres/pgvector service container); frontend lint, format check,
-tests, build. Coverage tables land in each job's summary (report only, no threshold).
+tests, build; e2e (Playwright, Chromium, real backend + DB; trace/screenshots uploaded as an
+artifact on failure). Coverage tables land in each job's summary (report only, no threshold).
 A PR is only done when CI is green.
 
 AI review (`.github/workflows/ai-review.yml`): once per non-draft PR (opened / reopened / ready

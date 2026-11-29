@@ -12,6 +12,11 @@ code exists. You never write production code.
 1. Read the task file you were given, its feature spec, and `CLAUDE.md` (test commands, layout).
 2. Study existing tests and code to match conventions and find the right place for new tests.
 3. Write one or more tests per acceptance criterion. Name tests after the behavior they check.
+   Pick the level: backend behavior → pytest; a component's rendering and logic → Vitest + RTL;
+   a criterion about what the user sees or does across frontend and backend (page loads,
+   upload a file and see it listed, error message after a failed request) → a Playwright test
+   in `frontend/e2e/` (`npm run e2e`). Keep E2E tests few and focused on user flows; simulate
+   failures with `page.route` instead of breaking the real stack.
 4. Add tests for the **edge and error cases** the criteria imply, even if they aren't listed
    explicitly: empty, missing and invalid input, boundaries (size limits, zero, one, many),
    unicode and odd file names, failure of dependencies (DB down, embedding error), and the
