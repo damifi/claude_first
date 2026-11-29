@@ -74,11 +74,13 @@ describe('App shell', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('shows no buttons while the document list is empty', async () => {
+  it('shows only the Upload button while the document list is empty', async () => {
     render(<App />)
     await screen.findByText('No documents yet.')
 
-    expect(screen.queryAllByRole('button')).toHaveLength(0)
+    const buttons = screen.queryAllByRole('button')
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0]).toHaveAccessibleName(/upload/i)
   })
 
   it('shows no links', () => {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { deleteDocument, listDocuments, type Document } from '../api/documents'
 import DocumentList from './DocumentList'
+import UploadForm from './UploadForm'
 
 function Documents() {
   const [documents, setDocuments] = useState<Document[] | null>(null)
@@ -44,6 +45,9 @@ function Documents() {
   return (
     <section>
       <h2>Documents</h2>
+      <UploadForm
+        onUploaded={(doc) => setDocuments((docs) => [doc, ...(docs ?? [])])}
+      />
       {deleteError && <p role="alert">{deleteError}</p>}
       {loadFailed ? (
         <p role="alert">Could not load documents.</p>
