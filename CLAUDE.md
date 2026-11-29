@@ -33,6 +33,8 @@ states are simulated with `page.route`. First run: `npx playwright install chrom
 Integration tests (`@pytest.mark.integration`) need the DB: `docker compose up -d` (repo root),
 then `uv run pytest`. They are skipped if the DB is down; `uv run pytest -m "not integration"`
 runs unit tests only. With `REQUIRE_DB=1` an unreachable DB fails the run instead (CI sets this).
+CI starts from an empty DB; `scripts/pytest-fresh-db.sh` (repo root, Git Bash) does the same
+locally: it runs the backend suite on a throwaway empty database and drops it afterwards.
 
 CI (`.github/workflows/ci.yml`) runs on every PR and push to `main`: backend lint, format check,
 tests incl. integration (Postgres/pgvector service container); frontend lint, format check,

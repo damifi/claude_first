@@ -37,7 +37,10 @@ Commit: `test(<id>): <summary>`.
 
 ## 4. Green – implement
 Delegate to **implementer** with the task file path. Verify all checks are green by running
-them yourself (see `CLAUDE.md`). Commit: `feat(<id>): <summary>` (or `fix`/`chore` as fitting).
+them yourself (see `CLAUDE.md`). If the task touches the backend, also run
+`scripts/pytest-fresh-db.sh` (repo root): it runs the suite on a new, empty database like CI,
+so tests that only pass thanks to schema or data in the long-lived Compose DB fail here, not
+in CI. Commit: `feat(<id>): <summary>` (or `fix`/`chore` as fitting).
 
 ## 5. Review loop (max 2 rounds of fixes)
 Delegate to **reviewer** with the task file path and branch name. Keep each review report
@@ -71,9 +74,25 @@ Delegate to **reviewer** with the task file path and branch name. Keep each revi
   with `Review round <n>`. This makes the reviewer's work visible to the human.
 - **Never merge.** The human merges.
 
+## 6b. CI gate
+A PR is only done when CI is green, so wait for it: `gh pr checks <pr> --watch --interval 30`
+(run it with a long timeout; it exits when all checks finish).
+- **Green** → continue with step 7.
+- **Red** → read the failure (`gh run view <run-id> --log-failed`; the run id is in the check
+  URL) and find the root cause. Treat it like a review finding: it counts as a fix round
+  (same budget as step 5) and goes to the agent that owns the files. Ask that agent to
+  reproduce the failure first (for DB-related failures: `scripts/pytest-fresh-db.sh`) and to
+  prove the fix the same way. Commit `fix(<id>): <what CI caught>`, get a new review (every
+  change after a review needs one), add a log line to the task file, push, post the review on
+  the PR, update the PR body (what failed and why), and watch CI again.
+- Red after the fix-round budget is used up, or a failure that isn't caused by this task
+  (flaky test, infrastructure, secrets) → don't guess: block the task if it's the task's
+  fault, otherwise report it and ask the user.
+
 ## 7. Report
-Give the user: task id/title, PR link, test counts (passed/failed/skipped), review rounds,
-the final review's findings in one line each, and anything that needs a human decision.
+Give the user: task id/title, PR link, CI result (green, or what failed), test counts
+(passed/failed/skipped), review rounds, the final review's findings in one line each, and
+anything that needs a human decision.
 If this was the last open task of its feature, suggest `/retro F-<NNN>` after merging.
 Then switch back to `main`.
 
