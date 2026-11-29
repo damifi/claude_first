@@ -33,6 +33,7 @@ All routes under `/api/documents`. Error bodies use FastAPI's default shape
 | File is empty (0 bytes) | `422` | `{"detail": "File is empty"}` |
 | Not valid UTF-8, or contains a NUL byte | `422` | `{"detail": "File is not valid UTF-8 text"}` |
 | File name longer than 255 characters | `422` | `{"detail": "File name is too long"}` |
+| File name (after path stripping) contains a control character (Unicode category Cc, e.g. NUL, tab, newline, DEL) | `422` | `{"detail": "File name contains invalid characters"}` |
 | A document with identical bytes already exists | `409` | `{"detail": "This file has already been uploaded as '<existing filename>'"}` |
 
 `DocumentOut` (JSON): `{"id": int, "filename": str, "content_type": str, "size_bytes": int,

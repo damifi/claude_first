@@ -1,5 +1,6 @@
 import hashlib
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated
@@ -49,6 +50,10 @@ def validate_upload(filename: str, data: bytes) -> ValidatedUpload:
         )
     if len(name) > MAX_FILENAME_LENGTH:
         raise UploadError(status.HTTP_422_UNPROCESSABLE_CONTENT, "File name is too long")
+    if any(unicodedata.category(char) == "Cc" for char in name):
+        raise UploadError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "File name contains invalid characters"
+        )
     if len(data) > MAX_BYTES:
         raise UploadError(status.HTTP_413_CONTENT_TOO_LARGE, "File is larger than 1 MB")
     if not data:
