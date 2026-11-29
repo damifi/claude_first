@@ -56,9 +56,30 @@ In this order:
 - The human keeps approving **plans** (what to build); the system handles the rest.
 
 ## Phase 5 – Reuse ⬜
-Extract agents, skills and hooks into a Claude Code plugin (own repo + marketplace) once the
-prompts are stable. Agents must stay stack-agnostic (read commands from `CLAUDE.md`).
-Add an `init-board` skill to bootstrap new projects; test on a second small project.
+Goal: use this setup as the base for my own future projects (new features, new repos), the
+way a company builds internal tooling. Nothing is published publicly: a Claude Code
+"marketplace" is just a git repo and can be private.
+
+Start only when the agents and skills haven't changed for ~2 features.
+
+**5a – Private plugin + bootstrap**
+- Extract agents, skills and hooks into a **private plugin repo** (its own private
+  marketplace), installed with `/plugin install` and updated centrally.
+- Agents stay stack-agnostic: they read commands and conventions from `CLAUDE.md`.
+- A plugin can't carry per-project files, so add a **bootstrap** (`/init-project` skill or a
+  template repo) that creates them: `CLAUDE.md` skeleton, `tasks/README.md`, `docs/` skeleton
+  (PRODUCT, FEATURES, ROADMAP, LEARNINGS), CI workflow, `.claude/settings.json` permissions.
+- Then remove the copies from this repo and install the plugin here too.
+
+**5b – Own orchestrator software (internal platform)**
+- A new project, **started with the 5a bootstrap and built by this pipeline**.
+- Built on the Claude Agent SDK. It does **not** replace Claude Code; it adds what Claude Code
+  doesn't cover:
+  - one view across several repos/projects (boards, open PRs, blocked tasks)
+  - unattended runs: scheduling, a queue, parallel worktrees (continues phase 4)
+  - metrics: cost per task, review rounds, rejection reasons, success rate per agent
+- This is the strongest AI-engineering portfolio piece: it's what companies are building
+  internally right now.
 
 ## Product features
 The feature path (what, why, order, glossary) lives in `docs/FEATURES.md`.
