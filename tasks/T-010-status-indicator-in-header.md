@@ -28,7 +28,7 @@ client from T-009, so the user sees at a glance if the app can work.
       is aborted) and causes no state update after unmount.
 - [x] All tests mock the global `fetch` (component tests and the existing `App` tests); no real
       network calls.
-- [x] manual: with `npm run dev` and the backend running, the header shows `Backend: ok`; with the
+- [ ] manual: with `npm run dev` and the backend running, the header shows `Backend: ok`; with the
       DB stopped (`docker compose down`) it shows `Database: unavailable` after ~2 s; with the
       backend stopped it shows `Backend: unreachable` and `Database: unknown`.
 - [x] `npm test`, `npm run lint`, `npm run format:check` and `npm run build` pass.
