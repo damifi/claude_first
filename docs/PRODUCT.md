@@ -42,7 +42,9 @@ Proposed decisions may be revisited; record changes here with a short reason.
 - Unit tests run without a database (sqlite or fakes).
 - Tests marked `integration` need the Compose Postgres DB; they are skipped with a visible
   reason when it is unreachable. Integration tests are read-only (no schema or data changes).
-- Frontend component tests: Vitest + React Testing Library + jsdom (`npm test`); no E2E yet.
+- Frontend component tests: Vitest + React Testing Library + jsdom (`npm test`).
+- E2E: Playwright (`npm run e2e`, Chromium only) against the real stack for user flows;
+  error states via `page.route` interception. Few tests, one per user-visible flow.
 - Coverage is measured in CI (`pytest-cov` with branch coverage, `@vitest/coverage-v8`) and
   shown in the job summary. Report only: no minimum threshold for now.
 
