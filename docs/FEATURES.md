@@ -43,7 +43,7 @@ answers, so we build and check retrieval first.
 | F-001 | Local PostgreSQL + pgvector | (infrastructure) | no | `docs/features/F-001-local-postgres-pgvector.md` |
 | F-002 | Frontend tests + Prettier | (infrastructure) | no | `docs/features/F-002-frontend-testing-and-formatting.md` |
 | F-003 | App shell with health status | See a real page with backend/DB status | no | `docs/features/F-003-app-shell-with-health-status.md` |
-| F-004 | Upload + document list | Upload txt/md files, see them listed, delete them | no | – |
+| F-004 | Upload + document list | Upload txt/md files, see them listed, delete them | no | `docs/features/F-004-upload-and-document-list.md` |
 | F-005 | Indexing (chunk + embed + store) | Documents become searchable; list shows "indexed" | no | – |
 | F-006 | Semantic search | Type a question, get the most relevant passages | no | – |
 | F-007 | Q&A with an LLM | Get a written, streamed answer with sources | **yes** | – |
@@ -58,8 +58,8 @@ answers, so we build and check retrieval first.
 ## F-004 Upload + document list
 
 **What:** an upload area in the UI for `.txt` and `.md` files. The backend stores the text and
-some metadata (name, size, upload time) in Postgres. A list shows all documents; each can be
-deleted.
+some metadata (name, content type, size, content hash, upload time) in Postgres. A list shows
+all documents; each can be deleted (after a confirmation).
 
 **Why:** everything else works on documents, so they need to get into the system first. It's
 also the first feature with **real user input** (files) and the first **database table**.
@@ -72,9 +72,11 @@ Spring), input validation (size, type, encoding), the first DB schema and **migr
 delete it again.
 
 **Decisions to make (the planner will ask):** maximum file size? What happens with the same
-file uploaded twice? Which migration tool?
+file uploaded twice? Which migration tool, and do migrations run at startup? Encoding? May
+integration tests write to the DB? (Proposed answers: see the open questions in the spec.)
 
-**Not part of it:** chunking, embeddings, search, PDFs.
+**Not part of it:** chunking, embeddings, search, PDFs, viewing/downloading a document's
+content, multi-file or drag & drop upload.
 
 ---
 
