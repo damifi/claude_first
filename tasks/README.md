@@ -41,6 +41,10 @@ One or two sentences: what and why.
 ## Notes
 Hints for the implementer: relevant files, constraints, out-of-scope items.
 
+## Follow-ups
+(Optional; added by the orchestrator when the PR is opened.) Unfixed minor review findings,
+one line each: `- [minor] <file>: <problem> (review round <n> | AI review)`. Read by `/retro`.
+
 ## Log
 - 2026-01-01 planner: created
 ```
