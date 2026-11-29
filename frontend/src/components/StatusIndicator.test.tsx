@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { act, render, screen, within } from '@testing-library/react'
 import StatusIndicator from './StatusIndicator'
 
 const json = (body: unknown, status = 200): Response =>
@@ -231,21 +232,47 @@ describe('StatusIndicator', () => {
     }
   })
 
-  it('causes no state update or console error when requests settle after unmount', async () => {
-    const backend = deferred()
-    const db = deferred()
-    respondWith(backend.promise, db.promise)
-    const { unmount, container } = render(<StatusIndicator />)
-
-    unmount()
-    backend.resolve(json({ status: 'ok' }))
-    db.resolve(json({ database: 'ok' }))
-    await waitFor(() => {
-      expect(container).toBeEmptyDOMElement()
+  it('ignores late results of an aborted request (StrictMode double mount) instead of overwriting the live ones', async () => {
+    const pending: {
+      url: string
+      signal: AbortSignal
+      d: ReturnType<typeof deferred>
+    }[] = []
+    fetchMock.mockImplementation((input: unknown, init?: RequestInit) => {
+      const d = deferred()
+      pending.push({ url: urlOf(input), signal: init!.signal!, d })
+      return d.promise
     })
-    await new Promise((r) => setTimeout(r, 0))
+    render(
+      <StrictMode>
+        <StatusIndicator />
+      </StrictMode>,
+    )
 
-    expect(consoleError).not.toHaveBeenCalled()
-    expect(screen.queryByText(/Backend:/)).not.toBeInTheDocument()
+    const stale = pending.filter((p) => p.signal.aborted)
+    const live = pending.filter((p) => !p.signal.aborted)
+    expect(stale).toHaveLength(2)
+    expect(live).toHaveLength(2)
+
+    for (const p of live) {
+      p.d.resolve(
+        json(
+          p.url === '/api/health/db' ? { database: 'ok' } : { status: 'ok' },
+        ),
+      )
+    }
+    expect(await screen.findByText('Backend: ok')).toBeInTheDocument()
+    expect(await screen.findByText('Database: ok')).toBeInTheDocument()
+
+    // the aborted requests settle late, like a real fetch rejecting with AbortError
+    await act(async () => {
+      for (const p of stale) {
+        p.d.resolve(json({}, 500))
+      }
+      await new Promise((r) => setTimeout(r, 0))
+    })
+
+    expect(screen.getByText('Backend: ok')).toBeInTheDocument()
+    expect(screen.getByText('Database: ok')).toBeInTheDocument()
   })
 })
