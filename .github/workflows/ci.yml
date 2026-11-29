@@ -48,8 +48,13 @@ jobs:
         run: uv run ruff check .
       - name: Format check
         run: uv run ruff format --check .
-      - name: Tests (unit + integration)
-        run: uv run pytest
+      - name: Tests (unit + integration) with coverage
+        run: uv run pytest --cov
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          echo "## Backend coverage" >> "$GITHUB_STEP_SUMMARY"
+          uv run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
       # Claude Code hooks (.claude/hooks) use the backend's Python toolchain and ruff config.
       - name: Hooks lint + tests
         run: |
@@ -75,7 +80,16 @@ jobs:
         run: npm run lint
       - name: Format check
         run: npm run format:check
-      - name: Tests
-        run: npm test
+      - name: Tests with coverage
+        run: npm run test:coverage
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "## Frontend coverage"
+            echo '```'
+            cat coverage/coverage.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Build / typecheck
         run: npm run build

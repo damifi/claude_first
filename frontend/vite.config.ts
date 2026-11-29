@@ -7,6 +7,13 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/vite-env.d.ts'],
+      // text: console; coverage/coverage.txt: copied into the CI job summary.
+      reporter: ['text', ['text', { file: 'coverage.txt' }]],
+    },
   },
   server: {
     // Forward API calls to the FastAPI dev server so the browser sees one origin.
