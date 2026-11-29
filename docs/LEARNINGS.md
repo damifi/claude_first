@@ -77,7 +77,11 @@ prefix (better, but still on the client), and (2) **server-side enforcement** li
 branch protection, which no local command can bypass. Rule of thumb: deny rules catch
 **mistakes**; enforcement has to live **outside the agent's reach**.
 
-*Corrected:*
+*Corrected:* The rule git reset --hard did not prevent the agent from executing git reset -q --hard origin/main as the -q infront of --hard prevented the prefix matching from matching the rule. For actual prevention we we need either PreToolUse hook that parses the command or even better server-side enforcement.
+
+*Review (corrected):* ✅ The cause (`-q` breaks the prefix match) and both real fixes are right.
+One nuance to keep: the hook is better because it *parses* instead of prefix-matching, but it
+still runs on your machine; server-side wins because it is **outside the agent's reach**.
 
 ---
 
@@ -105,7 +109,15 @@ not exact.
   (**mutation testing**). Related: a red test must fail **for the right reason**, i.e. missing
   behavior, not a typo or a broken import.
 
-*Corrected:*
+*Corrected:* The test writer writes test before the implementer to be independent of the implementation. If the implementer also would write the tests it may write tests that test the implementation, instead of the actual expected behavior of the requirements. PR #10 passed with and without the implementation. 
+
+*Review (corrected):* 🟡 Independence ✅ now. The second half of the question is still only
+half answered: you state the PR #10 *symptom*, but not **why** or **what it teaches**.
+- *Why:* the mocked `fetch` ignored the abort signal and React 19 silently drops state updates
+  after unmount, so the test never observed the guard it was meant to check.
+- *So:* writing tests first doesn't guarantee they **observe the behavior**. The check is
+  "would this test fail if I deleted the code?" (now a reviewer rule; mutation testing
+  automates it).
 
 ---
 
@@ -138,7 +150,11 @@ happened, **just keep talking** (don't clear yet), because the full context is s
 work**, e.g. in the middle of a long task. It replaces the history with a summary, so details
 are lost. Sequence: finish the task → discuss it → `/clear` → next task.
 
-*Corrected:*
+*Corrected:* use /compact when the context is getting really large (or full), but the task is not complete and needs to be continued. Use /clear when a task is complete (after potential questions are answered/discussed) and before starting the next task. 
+
+*Review (corrected):* ✅ Correct. Worth remembering the cost: `/compact` replaces the history
+with a summary, so details are lost. Finishing a task before the context fills up is better
+than compacting in the middle of it.
 
 ---
 
