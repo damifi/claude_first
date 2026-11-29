@@ -1,3 +1,4 @@
+import Documents from './components/Documents'
 import StatusIndicator from './components/StatusIndicator'
 
 function App() {
@@ -7,7 +8,9 @@ function App() {
         <h1>Knowledge Q&amp;A</h1>
         <StatusIndicator />
       </header>
-      <main></main>
+      <main>
+        <Documents />
+      </main>
     </>
   )
 }
