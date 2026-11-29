@@ -21,6 +21,7 @@ Feature: $ARGUMENTS
    - not wanted → leave it in `docs/ideas.md` or remove it, as the user prefers
 5. Commit `docs/ideas.md` on `main` with `docs: retro F-<NNN>`. Never push `main`; tell the
    user to push.
+6. Remind the user they can run `/learn F-<NNN>` for self-check questions on this feature.
 
 Only `docs/ideas.md` may change in this skill. Git: only `switch`, `pull --ff-only`, `add`,
 `commit`.

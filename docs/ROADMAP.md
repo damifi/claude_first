@@ -12,7 +12,7 @@ project permissions, local tooling (git, gh, Node, uv, Docker Desktop/WSL).
 
 ## Phase 2 – Agents + task board ✅ (one gap)
 - Subagents: planner, test-writer, implementer, reviewer (`.claude/agents/`).
-- Orchestrator = main session driven by skills: `/feature`, `/next-task`, `/board`, `/retro`
+- Orchestrator = main session driven by skills: `/feature`, `/next-task`, `/board`, `/retro`, `/learn`
   (subagents cannot spawn subagents, so the orchestrator is not an agent file).
 - File-based board in `tasks/`; in-flight status derived from branches/PRs (no sync commits).
 - Validated with F-001 (pgvector infra, T-001..T-005).
@@ -66,6 +66,7 @@ Add an `init-board` skill to bootstrap new projects; test on a second small proj
 | F-002 Frontend tests (Vitest + RTL) + Prettier | ✅ done |
 | Document upload → chunk → embed (fastembed) → store; list/delete in UI | next after phase 3 |
 | Ask questions with streamed, cited answers (LLM behind `LLMProvider` interface) | later; LLM choice open |
+| **Evals**: golden question set, retrieval and answer quality metrics, LLM-as-judge | right after the Q&A feature |
 
 ## Working agreements
 - `/clear` (or a fresh session) before every `/next-task`; state lives in files and on GitHub.
