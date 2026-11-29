@@ -72,3 +72,11 @@ Rules for all agents:
 - Never merge PRs, push to `main`, or force-push.
 - Never weaken or skip tests to make them pass.
 - Stay within the task's scope; record new decisions in `docs/PRODUCT.md`.
+
+Hooks in `.claude/hooks/` (Python, stdlib only; wired up in `.claude/settings.json`) enforce this:
+- `git_guard.py` blocks reset/merge/rebase, non-`--ff-only` pulls, stash, force pushes and any push
+  to `main`, plus `gh pr merge`. If blocked, don't look for a workaround: report it to the human.
+- `edit_guard.py`: on a `task/*` branch the main session may only edit `tasks/`; code goes through
+  the subagents.
+- `auto_format.py` formats every edited file (ruff / prettier).
+Hook tests: from `backend/`, `uv run pytest ../.claude/hooks` (also run in CI).

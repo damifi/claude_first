@@ -32,8 +32,11 @@ In this order:
 1. **CI** (GitHub Actions) ✅: `.github/workflows/ci.yml` – backend lint, format check, tests
    incl. Postgres/pgvector service container (`REQUIRE_DB=1`: integration tests fail instead of
    skip), frontend lint, format check, tests, build.
-2. **Hooks**: auto-format after edits (PostToolUse); PreToolUse git-safety hook (block
-   reset/merge/rebase/push to main in any form); main session may only edit `tasks/`.
+2. **Hooks** ✅: `.claude/hooks/` – auto-format after edits (PostToolUse); PreToolUse
+   git-safety hook (reset/merge/rebase/stash/force/push to main in any form, incl. `bash -c`,
+   `-C`, chained commands); edit guard: on `task/*` branches the main session may only edit
+   `tasks/` (scoped to task branches so `/learn` and pipeline sessions still work). Guards fail
+   closed. Known gaps: file edits via Bash (`sed -i`, heredocs) and git aliases are not covered.
 3. **AI review in CI** on every PR, independent of the session that wrote the code.
    Also: test coverage report (e.g. `pytest-cov`).
 5. **E2E tests with Playwright** (in CI), so UI criteria no longer need a manual check
