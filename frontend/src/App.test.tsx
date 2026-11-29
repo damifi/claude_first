@@ -10,7 +10,9 @@ describe('App shell', () => {
         Promise.resolve(
           String(input) === '/api/health/db'
             ? new Response(JSON.stringify({ database: 'ok' }), { status: 200 })
-            : new Response(JSON.stringify({ status: 'ok' }), { status: 200 }),
+            : String(input) === '/api/documents'
+              ? new Response(JSON.stringify([]), { status: 200 })
+              : new Response(JSON.stringify({ status: 'ok' }), { status: 200 }),
         ),
       ),
     )
@@ -39,10 +41,29 @@ describe('App shell', () => {
     ).toBeInTheDocument()
   })
 
-  it('renders an empty main landmark', () => {
+  it('renders the Documents section inside the main landmark', async () => {
     render(<App />)
 
-    expect(screen.getByRole('main')).toBeEmptyDOMElement()
+    const main = screen.getByRole('main')
+
+    expect(
+      within(main).getByRole('heading', { level: 2, name: 'Documents' }),
+    ).toBeInTheDocument()
+    expect(
+      await within(main).findByText('No documents yet.'),
+    ).toBeInTheDocument()
+  })
+
+  it('requests the document list once on mount', async () => {
+    render(<App />)
+    await screen.findByText('No documents yet.')
+
+    const fetchMock = vi.mocked(fetch)
+    const listCalls = fetchMock.mock.calls.filter(
+      ([input]) => String(input) === '/api/documents',
+    )
+
+    expect(listCalls).toHaveLength(1)
   })
 
   it('shows no starter heading', () => {
@@ -53,8 +74,9 @@ describe('App shell', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('shows no buttons', () => {
+  it('shows no buttons while the document list is empty', async () => {
     render(<App />)
+    await screen.findByText('No documents yet.')
 
     expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
