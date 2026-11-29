@@ -77,7 +77,7 @@ Delegate to **reviewer** with the task file path and branch name. Keep each revi
 ## 6b. CI gate
 A PR is only done when CI is green, so wait for it: `gh pr checks <pr> --watch --interval 30`
 (run it with a long timeout; it exits when all checks finish).
-- **Green** → continue with step 7.
+- **Green** → continue with step 6c.
 - **Red** → read the failure (`gh run view <run-id> --log-failed`; the run id is in the check
   URL) and find the root cause. Treat it like a review finding: it counts as a fix round
   (same budget as step 5) and goes to the agent that owns the files. Ask that agent to
@@ -89,8 +89,30 @@ A PR is only done when CI is green, so wait for it: `gh pr checks <pr> --watch -
   (flaky test, infrastructure, secrets) → don't guess: block the task if it's the task's
   fault, otherwise report it and ask the user.
 
+## 6c. AI review comments
+The `review` check (`.github/workflows/ai-review.yml`) is advisory: it passes even when it
+finds problems, so a green check says nothing about its findings. Once CI is green, read them:
+- Summary: the PR comment starting with `## AI review (CI)`
+  (`gh pr view <pr> --json comments`).
+- Inline comments: `gh api repos/{owner}/{repo}/pulls/<pr>/comments` (author `claude[bot]`).
+
+Verify each finding against the code yourself; the AI reviewer can be wrong. Then:
+- **Valid blocker, major or in-scope minor** → handle it like a reviewer finding in step 5
+  (owner agent fixes it with a test, re-run checks incl. `scripts/pytest-fresh-db.sh` for
+  backend changes, commit `fix(<id>): address AI review`, new reviewer round, push, post the
+  review, update the PR body). It counts as a fix round. If the budget is used up, don't
+  decide alone: ask the user whether to fix it now or list it as a follow-up.
+- **Nits and out-of-scope findings** → add them to the PR body's follow-ups.
+- **Findings you consider wrong** → reply to the comment with the reason
+  (`gh api repos/{owner}/{repo}/pulls/<pr>/comments/<id>/replies -f body=...`); never drop
+  one silently.
+
+The AI review runs once per PR, not on every push. After fixes, watch CI again (step 6b);
+for another AI pass, ask the user (it's the `ai-review` label, which costs usage).
+
 ## 7. Report
-Give the user: task id/title, PR link, CI result (green, or what failed), test counts
+Give the user: task id/title, PR link, CI result (green, or what failed), the AI review's
+findings and what happened to each (fixed / follow-up / replied as invalid), test counts
 (passed/failed/skipped), review rounds, the final review's findings in one line each, and
 anything that needs a human decision.
 If this was the last open task of its feature, suggest `/retro F-<NNN>` after merging.
