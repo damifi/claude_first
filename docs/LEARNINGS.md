@@ -1,0 +1,163 @@
+# Learnings
+
+My personal learning log for this project. Written in my own words. Claude reviews the answers,
+but never writes them for me.
+
+**How to use**
+- After each feature: write 3–5 bullets under the feature, from memory, before looking anything up.
+- Self-check questions: answer them under *My answer*, then ask Claude to review. The review
+  goes under *Review* and my answer stays as I wrote it. Rewrite it below the review once I
+  understand the gap (*Corrected*).
+- Score: ✅ correct and complete · 🟡 partly · ❌ missed the point
+
+---
+
+## Milestones
+
+| Phase | Theme | Status | Key concepts |
+|---|---|---|---|
+| 1 | Foundation | ✅ | uv, Vite, `CLAUDE.md`, permissions, Docker/WSL |
+| 2 | Agents + task board | ✅ | subagents, skills as orchestrator, TDD pipeline, approval gates, derived state |
+| 3 | Harness | ⏳ | hooks, CI, AI review in CI, branch protection, E2E |
+| 4 | Autonomy | ⬜ | worktrees, auto-merge, `/loop`, Agent SDK |
+| 5 | Reuse | ⬜ | plugins, marketplace, stack-agnostic agents |
+| – | AI engineering (product) | ⬜ | chunking, embeddings, vector search, LLM API, streaming, evals |
+
+---
+
+## Phase 1 – Foundation ✅
+
+### What I learned
+- …
+
+---
+
+## Phase 2 – Agents + task board ✅
+
+### What I learned
+- …
+
+### Features
+
+#### F-001 Local PostgreSQL + pgvector
+- …
+
+#### F-002 Frontend tests + Prettier
+- …
+
+#### F-003 App shell + status indicator
+- …
+
+### Self-check
+
+**Q1. Why isn't the orchestrator an agent file?**
+
+*My answer:* The subagent cannot start other subagents so the orchestrator cannot be an agent. It
+delegates its work to agents defined as .md files.
+
+*Review:* ✅ Correct. To make it complete: the orchestrator is the **main session** running a
+**skill** (`/next-task`). The skill file is just instructions loaded into that session. A useful
+side effect: the main session keeps the overview while each subagent's heavy work (reading
+code, running tests) stays in the subagent's own context and only a summary comes back.
+
+---
+
+**Q2. Why can't a deny rule reliably block `git reset --hard`, and what can?**
+
+*My answer:* A deny rule did not block git reset --hard as it specified a specific branch. We had
+to include wildscards to prevent it.
+
+*Review:* 🟡 Partly. The branch wasn't the issue. The rule `git reset --hard *` matches the
+**command text by prefix**. The orchestrator ran `git reset -q --hard origin/main`, and the
+extra `-q` in front of `--hard` meant the prefix no longer matched. Broadening it to
+`git reset *` helps, but it's still text matching: `git -C . reset --hard`, a command inside a
+script or `bash -c "…"` would still get through.
+*What can:* (1) a **PreToolUse hook** that parses the command properly instead of matching a
+prefix (better, but still on the client), and (2) **server-side enforcement** like GitHub
+branch protection, which no local command can bypass. Rule of thumb: deny rules catch
+**mistakes**; enforcement has to live **outside the agent's reach**.
+
+*Corrected:*
+
+---
+
+**Q3. Why does the test-writer write tests before the implementer, and why isn't that enough
+on its own (PR #10)?**
+
+*My answer:* The test writer writes failing tests that act as an checklist for the
+implementation. The tests are failing at the beginning (no implementation exists) and once the
+implementation is done the tests are run again to verify the code. This is not guaranteed to
+proof the implementation is complete as the tests may already be green for other reasons, such
+as an expected failure comes from a dependency/infrastructure instead of the implementation
+itself.
+
+*Review:* 🟡 Good on red → green; one key reason is missing, and the PR #10 point is close but
+not exact.
+- **Missing reason:** **independence**. If the implementer writes its own tests, it tests what
+  it built, not what was asked. Tests written first from the acceptance criteria can't be
+  shaped by the implementation.
+- **PR #10, precisely:** the test passed **with or without** the code it was supposed to check.
+  The mocked `fetch` ignored the abort signal, and React 19 silently ignores state updates
+  after unmount, so nothing the test observed depended on the guard. The test was **not
+  observing the behavior** at all.
+- **The general lesson:** ask of every test, *"would this fail if I deleted the code?"* That's
+  what the reviewer now checks (an unproven criterion = major). Tools can automate it too
+  (**mutation testing**). Related: a red test must fail **for the right reason**, i.e. missing
+  behavior, not a typo or a broken import.
+
+*Corrected:*
+
+---
+
+**Q4. What belongs in `CLAUDE.md`, and what doesn't?**
+
+*My answer:* Rules that every agents needs such as project setup, infrastructure and project
+specific rules and conventions. CLAUDE.md should not contain rules and requirements that only
+specific agents need.
+
+*Review:* ✅ Correct. Additions:
+- **Keep it short:** it's loaded into the main session *and every subagent*, so each line costs
+  tokens many times over.
+- **Role-specific rules** go into the agent file. **Large details** go into separate docs that
+  are linked by path (`docs/PRODUCT.md`, `docs/ROADMAP.md`) and read only when needed.
+- **Leave out** what an agent can find in the code itself, anything that changes often, and
+  secrets, of course.
+
+---
+
+**Q5. When do you use `/clear`, and when `/compact`?**
+
+*My answer:* Clear should be used after a feature or task is complete, as each feature or task
+is specified such that an orchestrator can work on it without any context. /compact should be
+used for when context is required, i.e. if I have questions regarding a implementation or a
+feature itself.
+
+*Review:* 🟡 `/clear` ✅. `/compact` is slightly off: if you have questions about what just
+happened, **just keep talking** (don't clear yet), because the full context is still there.
+`/compact` is for when the context is **getting full but you still need to continue the same
+work**, e.g. in the middle of a long task. It replaces the history with a summary, so details
+are lost. Sequence: finish the task → discuss it → `/clear` → next task.
+
+*Corrected:*
+
+---
+
+## Phase 3 – Harness ⏳
+
+### What I learned
+- …
+
+### Self-check
+(questions added when the phase is done)
+
+---
+
+## AI engineering (product side) ⬜
+Chunking · embeddings · vector search · retrieval quality · LLM API · streaming · prompt
+injection · cost control · evals
+
+---
+
+## Open questions
+Things I want to understand better (ask Claude, or try by hand):
+- …
