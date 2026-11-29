@@ -14,9 +14,8 @@ it less deeply than code they typed themselves. This skill closes that gap.
 Argument: $ARGUMENTS
 
 ## The file
-`docs/LEARNINGS.md` is the user's **private** learning log. It is **git-ignored on purpose**:
-never `git add` or commit it, and never remove it from `.gitignore`.
-If it doesn't exist, create it with the structure described in "Layout" and tell the user.
+`docs/LEARNINGS.md` is the user's learning log, versioned in the repo. The answers are the
+user's own words: never edit them. If it doesn't exist, create it with the structure described in "Layout" and tell the user.
 
 Layout (keep it when editing):
 - intro (how to use, score legend ✅ 🟡 ❌), milestone table of the phases from `docs/ROADMAP.md`
@@ -62,6 +61,9 @@ No argument → use the most recently finished feature (all tasks `done`).
 4. Give the user a short score table and the one or two gaps most worth revisiting.
 
 ## Rules
-- Only edit `docs/LEARNINGS.md`. No commits, no branch changes.
+- Only edit `docs/LEARNINGS.md`. No branch changes.
+- When done, commit only that file on `main` (`docs: learn F-<NNN>` or `docs: learn check`)
+  and tell the user to push. If you're not on `main` or the tree has other changes, don't
+  commit; tell the user instead.
 - Explanations go into reviews. If the user asks to be told an answer, explain it in the chat
   and suggest they write their own version under *Corrected*.

@@ -62,7 +62,7 @@ Work is planned and executed through a file-based task board in `tasks/` (format
 - `/retro <feature>` – the **retro** subagent proposes ≤5 improvements (code, product, process)
   into `docs/ideas.md` for the human to triage.
 - `/learn <F-NNN|phase-N|check>` – self-check questions on new concepts, or review the user's
-  answers, in the private, git-ignored `docs/LEARNINGS.md`. Never commit that file.
+  answers, in `docs/LEARNINGS.md`. The answers there are the user's own words: never edit them.
 
 Rules for all agents:
 - Never merge PRs, push to `main`, or force-push.
