@@ -42,7 +42,11 @@ PUSH_FORCE_FLAGS: tuple[str, ...] = (
 )
 
 BranchResolver = Callable[[Path], str | None]
-Lookup = Callable[[], str | None]
+# A deferred network check, keyed so the same check reached twice (`eval "..."` is seen both
+# as a nested string and as a command) counts once.
+Lookup = tuple[tuple[str, str], Callable[[], str | None]]
+# Env vars that point gh at another repo/host than the one the policy checks.
+GH_REDIRECT_VARS: tuple[str, ...] = ("GH_REPO=", "GH_HOST=")
 
 
 def check_command(
@@ -56,12 +60,13 @@ def check_command(
     reason = _check_line(command, cwd, branch_of, armed_of, lookups)
     if reason:
         return reason
-    if len(lookups) > 1:
+    unique = dict(lookups)
+    if len(unique) > 1:
         return (
             "Only one `gh pr merge` or task-branch push per command line: run them as "
             "separate commands."
         )
-    return lookups[0]() if lookups else None
+    return next(iter(unique.values()))() if unique else None
 
 
 def _check_line(
@@ -112,6 +117,9 @@ def _check_simple(
             if reason:
                 return reason
 
+    if any(a.startswith(GH_REDIRECT_VARS) for a in args):
+        return "Setting `GH_REPO`/`GH_HOST` is blocked: gh must act on this repository."
+
     # Skip env assignments (FOO=bar) and wrappers (sudo, env, ...).
     i = 0
     while i < len(args) and (
@@ -156,7 +164,12 @@ def _check_gh(args: list[str], cwd: Path, lookups: list[Lookup]) -> str | None:
     if isinstance(request, str):
         return request
     if request.arm:
-        lookups.append(lambda: merge_policy.check_arming(request.number, cwd))
+        lookups.append(
+            (
+                ("merge", f"{request.number}@{request.head_sha}"),
+                lambda: merge_policy.check_arming(request.number, cwd, head_sha=request.head_sha),
+            )
+        )
     return None
 
 
@@ -222,7 +235,7 @@ def _check_push(
     targets: list[str] = []
     if not refspecs:
         branch = branch_of(cwd)
-        if branch is None or branch in PROTECTED_BRANCHES:
+        if branch is None or branch.lower() in PROTECTED_BRANCHES:
             return (
                 f"Bare `git push` on branch {branch or '(unknown)'} is blocked. "
                 "Push a task branch explicitly: `git push -u origin task/<id>-<slug>`."
@@ -234,10 +247,13 @@ def _check_push(
         src, _, dst = spec.partition(":")
         if spec.startswith(":"):
             return f"Deleting a remote branch (`{spec}`) is blocked."
-        target = (dst or src).removeprefix("refs/heads/")
-        if target == "HEAD":
-            target = branch_of(cwd) or "HEAD"
-        if target in PROTECTED_BRANCHES:
+        target = _push_target(dst or src, cwd, branch_of)
+        if target is None:
+            return (
+                f"Push target in `{spec}` is not a plain branch name: push "
+                "`origin <branch>` or `origin HEAD:<branch>`."
+            )
+        if target.lower() in PROTECTED_BRANCHES:
             return f"Pushing to `{target}` is blocked: changes reach main only via a merged PR."
         targets.append(target)
     task_targets = sorted({t for t in targets if t.startswith("task/")})
@@ -245,8 +261,28 @@ def _check_push(
         return "Push one task branch at a time."
     if task_targets:
         branch = task_targets[0]
-        lookups.append(lambda: merge_policy.check_push_target(branch, cwd, armed_of))
+        lookups.append(
+            (("push", branch), lambda: merge_policy.check_push_target(branch, cwd, armed_of))
+        )
     return None
+
+
+def _push_target(name: str, cwd: Path, branch_of: BranchResolver) -> str | None:
+    """Resolve a push destination to a branch name the way git would, or None if it isn't a
+    plain branch: `HEAD`/`@`/`head` (case-insensitive on Windows) mean the current branch,
+    `refs/heads/x` and `heads/x` mean `x`; other `refs/...`, `@{...}` or `~^:` forms are
+    rejected rather than guessed."""
+    if name.lower() in {"head", "@"}:
+        return branch_of(cwd)
+    for prefix in ("refs/heads/", "heads/"):
+        if name.startswith(prefix):
+            name = name[len(prefix) :]
+            break
+    if not name or name.startswith("refs/") or any(c in name for c in "@~^:?*[\\ "):
+        return None
+    if name.lower() in {"head", "heads", "refs"}:
+        return None
+    return name
 
 
 def guard(data: dict[str, Any]) -> str | None:

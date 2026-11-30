@@ -62,10 +62,11 @@ In this order:
 - Auto-merge via `gh pr merge --auto` (GitHub merges only when required checks pass);
   only for tasks labeled low-risk, others stay human-merged. ✅ (2026-11-30): task field
   `risk: low | normal` (planner proposes, human approves); `/next-task` step 6d arms
-  `--auto --squash` after review, CI and AI review are settled; `merge_policy.py` in the
-  git-safety hook enforces it (risk + `status: ready` read from a fetched `main`, only app
-  code/tests changed incl. renames, no `--admin`/`--repo`, no push to a branch while its PR is
-  armed). Repo setting "Allow auto-merge" must be on. Arming still asks for permission
+  `--auto --squash --match-head-commit <sha>` after review, CI and AI review are settled;
+  `merge_policy.py` in the git-safety hook enforces it (risk + `status: ready` read from a
+  fetched `main`, only app code/tests changed incl. renames, head sha matches, no
+  `--admin`/`--repo`/`GH_REPO`, no push to a branch while its PR is armed, in any refspec
+  spelling). Repo setting "Allow auto-merge" must be on. Arming still asks for permission
   unless the session runs in auto mode (relevant for unattended runs). Trigger: the human had
   stopped reading PRs before merging, so the manual merge was no real gate. Open gaps:
   `docs/ideas.md` ("Seen while adding auto-merge").

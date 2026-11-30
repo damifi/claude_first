@@ -139,9 +139,11 @@ report:
 Then, as the very last action on the branch:
 1. Add `; auto-merge requested (risk: low)` to the AI review log line before committing it in
    step 6c, so no further commit is needed once arming works.
-2. `gh pr merge <pr> --auto --squash`, as a command of its own (nothing else: the git-safety
-   hook only allows this form and checks PR, risk and status on `main`, and the changed
-   files). GitHub merges once the required checks on the latest commit pass.
+2. Read the PR's head commit (`gh pr view <pr> --json headRefOid`) after your last push, then
+   run `gh pr merge <pr> --auto --squash --match-head-commit <sha>` with the full sha, as a
+   command of its own (nothing else: the git-safety hook only allows this form and checks
+   PR, head, risk and status on `main`, and the changed files; GitHub refuses to arm if the
+   head moved). GitHub merges once the required checks on that commit pass.
 3. After arming, don't push to the branch: the hook blocks pushes to a task branch whose PR
    has auto-merge armed. If a change is needed after all, first
    `gh pr merge <pr> --disable-auto`, then follow the normal steps; arm again only if the

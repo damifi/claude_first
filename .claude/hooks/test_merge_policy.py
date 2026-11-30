@@ -21,6 +21,8 @@ from merge_policy import (
 CWD: Path = Path(".")
 HEAD = "task/T-019-chunking-function"
 TASK_FILE = "tasks/T-019-chunking-function.md"
+SHA = "0123456789abcdef0123456789abcdef01234567"
+ARM = f"--auto --squash --match-head-commit {SHA}"
 LOW_READY = {"id": "T-019", "status": "ready", "risk": "low"}
 
 
@@ -32,9 +34,16 @@ def make_pr(
     cross_repo: bool = False,
     base: str = "main",
     head: str = HEAD,
+    head_oid: str = SHA,
 ) -> PullRequest:
     return PullRequest(
-        state=state, draft=draft, cross_repo=cross_repo, base=base, head=head, files=files
+        state=state,
+        draft=draft,
+        cross_repo=cross_repo,
+        base=base,
+        head=head,
+        head_oid=head_oid,
+        files=files,
     )
 
 
@@ -63,11 +72,11 @@ def on_branch(name: str | None):  # noqa: ANN201 - small test helper
 
 
 def test_low_risk_task_pr_may_arm_auto_merge() -> None:
-    assert check("28 --auto --squash") is None
+    assert check(f"28 {ARM}") is None
 
 
 def test_flag_order_does_not_matter() -> None:
-    assert check("--squash 28 --auto") is None
+    assert check(f"--squash 28 --match-head-commit {SHA} --auto") is None
 
 
 def test_disable_auto_is_always_allowed() -> None:
@@ -87,6 +96,12 @@ def test_disable_auto_is_always_allowed() -> None:
         "28 --auto --squash --delete-branch",
         "28 --auto --squash -b x",
         "28 --auto --squash -R o/r",
+        f"28 --auto --squash --match-head-commit {SHA} --admin",
+        "28 --auto --squash --match-head-commit abc123",
+        f"28 --auto --squash --match-head-commit {SHA.upper()}",
+        f"28 --auto --squash --match-head-commit {SHA} --match-head-commit {SHA}",
+        "28 --auto --squash --match-head-commit",
+        f"28 --disable-auto --match-head-commit {SHA}",
         "28 --auto --squash --repo=o/r",
         "--auto --squash",
         "task/T-019-chunking-function --auto --squash",
@@ -104,18 +119,24 @@ def test_other_forms_are_blocked_without_looking_up_the_pr(args: str) -> None:
 @pytest.mark.parametrize("risk", ["normal", None, "Low", "low-ish"])
 def test_task_without_low_risk_on_main_is_blocked(risk: str | None) -> None:
     task = {"status": "ready", **({"risk": risk} if risk else {})}
-    reason = check("28 --auto --squash", task=task)
+    reason = check(f"28 {ARM}", task=task)
     assert reason is not None and "human" in reason
 
 
 def test_task_missing_on_main_is_blocked() -> None:
-    assert check("28 --auto --squash", task=None) is not None
+    assert (
+        check(
+            f"28 {ARM}",
+            task=None,
+        )
+        is not None
+    )
 
 
 @pytest.mark.parametrize("status", ["done", "blocked", "backlog", None])
 def test_task_not_ready_on_main_is_blocked(status: str | None) -> None:
     task = {"risk": "low", **({"status": status} if status else {})}
-    reason = check("28 --auto --squash", task=task)
+    reason = check(f"28 {ARM}", task=task)
     assert reason is not None and "status" in reason
 
 
@@ -132,7 +153,7 @@ def test_task_not_ready_on_main_is_blocked(status: str | None) -> None:
     ],
 )
 def test_pr_not_eligible_is_blocked(pr: PullRequest) -> None:
-    assert check("28 --auto --squash", pr=pr) is not None
+    assert check(f"28 {ARM}", pr=pr) is not None
 
 
 @pytest.mark.parametrize(
@@ -159,7 +180,7 @@ def test_pr_not_eligible_is_blocked(pr: PullRequest) -> None:
 )
 def test_pr_touching_files_outside_low_risk_area_is_blocked(path: str) -> None:
     pr = make_pr(files=("backend/src/backend/chunking.py", path))
-    reason = check("28 --auto --squash", pr=pr)
+    reason = check(f"28 {ARM}", pr=pr)
     assert reason is not None and path in reason
 
 
@@ -172,7 +193,13 @@ def test_own_task_file_and_app_code_are_allowed() -> None:
         "frontend/src/App.test.tsx",
         "frontend/e2e/upload.spec.ts",
     )
-    assert check("28 --auto --squash", pr=make_pr(files=files)) is None
+    assert (
+        check(
+            f"28 {ARM}",
+            pr=make_pr(files=files),
+        )
+        is None
+    )
 
 
 # --- integration with git_guard: merge ---------------------------------------------------
@@ -189,7 +216,9 @@ def test_own_task_file_and_app_code_are_allowed() -> None:
         "gh pr --repo damifi/claude_first merge 28 --admin",
         "gh pr --repo=damifi/claude_first merge 28 --squash",
         "gh -R damifi/claude_first pr merge 28 --admin",
-        "gh pr -R o/r merge 28 --auto --squash",
+        f"gh pr -R o/r merge 28 {ARM}",
+        f"GH_REPO=other/repo gh pr merge 28 {ARM}",
+        "env GH_HOST=example.com gh pr merge 28 --disable-auto",
     ],
 )
 def test_git_guard_blocks_manual_merges(command: str) -> None:
@@ -203,22 +232,27 @@ def test_git_guard_allows_disable_auto() -> None:
 def test_git_guard_runs_the_arming_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: list[str] = []
 
-    def fake_arming(number: str, _cwd: Path) -> str | None:
+    def fake_arming(number: str, _cwd: Path, *, head_sha: str) -> str | None:
+        assert head_sha == SHA
         seen.append(number)
         return "blocked by lookup"
 
     monkeypatch.setattr(merge_policy, "check_arming", fake_arming)
-    reason = check_command("gh pr merge 28 --auto --squash", CWD, on_branch("main"))
+    reason = check_command(
+        f"gh pr merge 28 {ARM}",
+        CWD,
+        on_branch("main"),
+    )
     assert reason == "blocked by lookup" and seen == ["28"]
 
 
 @pytest.mark.parametrize(
     "command",
     [
-        "gh pr merge 28 --auto --squash && gh pr merge 29 --auto --squash",
-        "gh pr merge 28 --auto --squash; git push origin task/T-019-x",
+        f"gh pr merge 28 {ARM} && gh pr merge 29 {ARM}",
+        f"gh pr merge 28 {ARM}; git push origin task/T-019-x",
         "git push origin task/T-019-x && git push origin task/T-020-y",
-        'bash -c "gh pr merge 28 --auto --squash" && gh pr merge 28 --auto --squash',
+        f'bash -c "gh pr merge 28 {ARM}" && gh pr merge 29 {ARM}',
     ],
 )
 def test_only_one_lookup_per_command_line(command: str) -> None:
@@ -229,7 +263,9 @@ def test_only_one_lookup_per_command_line(command: str) -> None:
 
 def test_syntax_checks_run_before_any_lookup() -> None:
     reason = check_command(
-        "gh pr merge 28 --auto --squash && git reset --hard", CWD, on_branch("x")
+        f"gh pr merge 28 {ARM} && git reset --hard",
+        CWD,
+        on_branch("x"),
     )
     assert reason is not None and "reset" in reason
 
@@ -306,6 +342,7 @@ PR_VIEW = {
     "isCrossRepository": False,
     "baseRefName": "main",
     "headRefName": HEAD,
+    "headRefOid": SHA,
     "changedFiles": 2,
 }
 
@@ -353,6 +390,7 @@ def test_load_pull_request_maps_fields_and_paginates(monkeypatch: pytest.MonkeyP
         cross_repo=True,
         base="main",
         head=HEAD,
+        head_oid=SHA,
         files=("backend/tests/test_x.py", TASK_FILE),
     )
     api_call = next(c for c in fake.calls if c[:2] == ["gh", "api"])
@@ -374,7 +412,7 @@ def test_renamed_file_includes_its_old_path(monkeypatch: pytest.MonkeyPatch) -> 
     )
     pr = load_pull_request("28", CWD)
     assert "backend/src/backend/migrations/versions/0001.py" in pr.files
-    reason = check("28 --auto --squash", pr=pr)
+    reason = check(f"28 {ARM}", pr=pr)
     assert reason is not None and "migrations" in reason
 
 
@@ -394,7 +432,11 @@ def test_gh_failure_propagates_so_the_hook_blocks(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(merge_policy, "load_pull_request", load_pull_request)
     install(monkeypatch, {"gh pr view": RuntimeError("gh: not logged in")})
     with pytest.raises(RuntimeError):
-        check_command("gh pr merge 28 --auto --squash", CWD, on_branch("main"))
+        check_command(
+            f"gh pr merge 28 {ARM}",
+            CWD,
+            on_branch("main"),
+        )
 
 
 def test_task_on_main_fetches_before_reading(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -442,3 +484,75 @@ def test_auto_merge_lookup_failure_propagates(monkeypatch: pytest.MonkeyPatch) -
     install(monkeypatch, {"gh pr list": RuntimeError("gh: offline")})
     with pytest.raises(RuntimeError):
         auto_merge_armed("task/T-019-x", CWD)
+
+
+def test_sha_with_equals_sign_is_accepted() -> None:
+    assert check(f"28 --auto --squash --match-head-commit={SHA}") is None
+
+
+def test_head_moved_since_the_sha_was_read_is_blocked() -> None:
+    reason = check(
+        f"28 {ARM}",
+        pr=make_pr(head_oid="f" * 40),
+    )
+    assert reason is not None and "head" in reason
+
+
+def test_eval_of_one_arming_counts_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_arming(_number: str, _cwd: Path, *, head_sha: str) -> str | None:
+        return None
+
+    monkeypatch.setattr(merge_policy, "check_arming", fake_arming)
+    command = f'eval "gh pr merge 28 {ARM}"'
+    assert check_command(command, CWD, on_branch("main")) is None
+
+
+# --- push target spellings -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("command", "branch"),
+    [
+        ("git push origin @", "task/T-019-x"),
+        ("git push origin head", "task/T-019-x"),
+        ("git push origin Head", "task/T-019-x"),
+        ("git push origin HEAD:heads/task/T-019-x", "main"),
+        ("git push origin @:task/T-019-x", "feature"),
+    ],
+)
+def test_other_spellings_of_an_armed_task_branch_are_blocked(command: str, branch: str) -> None:
+    reason = check_command(command, CWD, on_branch(branch), armed({"task/T-019-x"}))
+    assert reason is not None and "--disable-auto" in reason
+
+
+@pytest.mark.parametrize(
+    ("command", "branch"),
+    [
+        ("git push origin @", "main"),
+        ("git push origin head", "main"),
+        ("git push origin @:heads/main", "task/T-019-x"),
+        ("git push origin HEAD:heads/main", "task/T-019-x"),
+        ("git push origin HEAD:Main", "task/T-019-x"),
+    ],
+)
+def test_other_spellings_of_main_are_blocked(command: str, branch: str) -> None:
+    reason = check_command(command, CWD, on_branch(branch), armed(set()))
+    assert reason is not None and "main" in reason.lower()
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git push origin HEAD:refs/tags/x",
+        "git push origin HEAD:refs/remotes/origin/main",
+        "git push origin HEAD:task/x@{u}",
+        "git push origin HEAD:heads/",
+        "git push origin HEAD:refs/heads/",
+    ],
+)
+def test_push_targets_that_are_not_plain_branches_are_blocked(command: str) -> None:
+    assert check_command(command, CWD, on_branch("task/T-019-x"), armed(set())) is not None
+
+
+def test_push_of_head_on_unknown_branch_is_blocked() -> None:
+    assert check_command("git push origin @", CWD, on_branch(None), armed(set())) is not None

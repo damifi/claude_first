@@ -85,7 +85,8 @@ Work is planned and executed through a file-based task board in `tasks/` (format
 
 Rules for all agents:
 - Never merge PRs by hand, push to `main`, or force-push. Only exception: arming
-  auto-merge for a `risk: low` task (`gh pr merge <n> --auto --squash`, step 6d of `/next-task`).
+  auto-merge for a `risk: low` task (`gh pr merge <n> --auto --squash --match-head-commit <sha>`,
+  step 6d of `/next-task`).
 - Never weaken or skip tests to make them pass.
 - Stay within the task's scope; record new decisions in `docs/PRODUCT.md`.
 

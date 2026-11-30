@@ -2,10 +2,13 @@
 
 Agents never merge by hand. The one exception is arming GitHub auto-merge for a low-risk task:
 
-    gh pr merge <number> --auto --squash     (GitHub merges once the required checks pass)
-    gh pr merge <number> --disable-auto      (always allowed: it only takes the arming back)
+    gh pr merge <number> --auto --squash --match-head-commit <sha>
+        GitHub merges once the required checks pass; it refuses to arm if the head moved
+    gh pr merge <number> --disable-auto
+        always allowed: it only takes the arming back
 
 Arming is allowed only when, checked deterministically here:
+- `<sha>` is the PR's current head, the commit whose files are checked below,
 - the PR is open, not a draft, not from a fork, targets `main` and comes from a
   `task/<id>-<slug>` branch,
 - the task file `tasks/<id>-<slug>.md` on a freshly fetched origin/main (the human-approved
@@ -27,7 +30,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-MERGE_FORM = "`gh pr merge <number> --auto --squash`"
+MERGE_FORM = "`gh pr merge <number> --auto --squash --match-head-commit <sha>`"
+SHA_FLAG = "--match-head-commit"
 ALLOWED_PREFIXES: tuple[str, ...] = (
     "backend/src/backend/",
     "backend/tests/",
@@ -44,6 +48,7 @@ class PullRequest:
     cross_repo: bool
     base: str
     head: str
+    head_oid: str
     files: tuple[str, ...]
 
 
@@ -51,6 +56,7 @@ class PullRequest:
 class MergeRequest:
     number: str
     arm: bool  # True: --auto --squash (needs the lookups); False: --disable-auto
+    head_sha: str = ""  # --match-head-commit: GitHub refuses to arm if the head moved
 
 
 PrLoader = Callable[[str, Path], PullRequest]
@@ -60,27 +66,61 @@ ArmedLoader = Callable[[str, Path], bool]
 
 def parse_merge(args: list[str]) -> MergeRequest | str:
     """Check the form of `gh pr merge <args>` (no lookups). Returns the request or a reason."""
-    numbers = [a for a in args if not a.startswith("-")]
-    flags = sorted(a for a in args if a.startswith("-"))
+    shas: list[str] = []
+    rest: list[str] = []
+    i = 0
+    while i < len(args):
+        if args[i] == SHA_FLAG and i + 1 < len(args):
+            shas.append(args[i + 1])
+            i += 2
+            continue
+        if args[i].startswith(SHA_FLAG + "="):
+            shas.append(args[i].split("=", 1)[1])
+        else:
+            rest.append(args[i])
+        i += 1
+    numbers = [a for a in rest if not a.startswith("-")]
+    flags = sorted(a for a in rest if a.startswith("-"))
     if len(numbers) != 1 or not numbers[0].isascii() or not numbers[0].isdigit():
         return f"`gh pr merge` needs exactly one PR number. Only {MERGE_FORM} is allowed."
-    if flags == ["--disable-auto"]:
+    if flags == ["--disable-auto"] and not shas:
         return MergeRequest(numbers[0], arm=False)
     if flags == ["--auto", "--squash"]:
-        return MergeRequest(numbers[0], arm=True)
+        if len(shas) != 1 or not _is_sha(shas[0]):
+            return (
+                f"Arming needs the PR's current head commit: {MERGE_FORM} "
+                "(full 40-character sha from `gh pr view <number> --json headRefOid`)."
+            )
+        return MergeRequest(numbers[0], arm=True, head_sha=shas[0])
     return (
         f"Merging PRs is the human's job. The only exception is {MERGE_FORM} "
         "for a `risk: low` task (no other flags: never `--admin` or `--repo`)."
     )
 
 
+def _is_sha(value: str) -> bool:
+    return len(value) == 40 and all(c in "0123456789abcdef" for c in value)
+
+
 def check_arming(
-    number: str, cwd: Path, load_pr: PrLoader | None = None, load_task: TaskLoader | None = None
+    number: str,
+    cwd: Path,
+    load_pr: PrLoader | None = None,
+    load_task: TaskLoader | None = None,
+    *,
+    head_sha: str,
 ) -> str | None:
-    """Look up PR and task; return a block reason, or None if auto-merge may be armed."""
+    """Look up PR and task; return a block reason, or None if auto-merge may be armed.
+    `head_sha` must be the head the files were read for; gh passes it to GitHub as
+    `--match-head-commit`, so a push after this check makes the arming fail."""
     pr = (load_pr or load_pull_request)(number, cwd)
     if pr.state != "OPEN" or pr.draft:
         return f"PR #{number} is not an open, non-draft PR."
+    if pr.head_oid != head_sha:
+        return (
+            f"PR #{number}'s head is `{pr.head_oid[:12]}`, not `{head_sha[:12]}`: "
+            "read the current head and check again."
+        )
     if pr.cross_repo:
         return f"PR #{number} comes from a fork."
     if pr.base != "main":
@@ -113,7 +153,7 @@ def check_merge(
         return request
     if not request.arm:
         return None
-    return check_arming(request.number, cwd, load_pr, load_task)
+    return check_arming(request.number, cwd, load_pr, load_task, head_sha=request.head_sha)
 
 
 def check_push_target(branch: str, cwd: Path, armed_of: ArmedLoader | None = None) -> str | None:
@@ -165,7 +205,7 @@ def load_pull_request(number: str, cwd: Path) -> PullRequest:
     """Load the PR from GitHub. Files come from the paginated files API (not capped at 100)
     and include a renamed file's old path, so a move out of a forbidden path is caught.
     Raises if the file list looks incomplete; the hook then blocks (fail closed)."""
-    fields = "state,isDraft,isCrossRepository,baseRefName,headRefName,changedFiles"
+    fields = "state,isDraft,isCrossRepository,baseRefName,headRefName,headRefOid,changedFiles"
     data = json.loads(_run(["gh", "pr", "view", number, "--json", fields], cwd, timeout=8))
     listing = _run(
         [
@@ -195,6 +235,7 @@ def load_pull_request(number: str, cwd: Path) -> PullRequest:
         cross_repo=bool(data["isCrossRepository"]),
         base=data["baseRefName"],
         head=data["headRefName"],
+        head_oid=data["headRefOid"],
         files=tuple(files),
     )
 
