@@ -2,3 +2,5 @@
 * text=auto eol=lf
 *.{cmd,bat,ps1} text eol=crlf
 *.{png,jpg,jpeg,gif,ico,webp,woff,woff2} binary
+# Sample uploads: keep their exact bytes (BOM, cp1252, NUL) – no line-ending conversion.
+samples/** -text

@@ -9,6 +9,7 @@ Do not invent product features without a task.
 ## Layout
 - `backend/`  – Python 3.13 + FastAPI. Package code in `backend/src/backend/`, tests in `backend/tests/`.
 - `frontend/` – React 19 + TypeScript + Vite. Source in `frontend/src/`.
+- `samples/` – example upload files (valid and one per error case) for manual testing; see its README.
 - The Vite dev server proxies `/api/*` to the backend on `http://localhost:8000`.
   All backend routes live under `/api`.
 

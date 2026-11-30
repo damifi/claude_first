@@ -1,0 +1,2 @@
+﻿Café, naïve, Straße, Ελληνικά, 日本語, emoji 🚀
+This file starts with a UTF-8 BOM, which the backend strips.

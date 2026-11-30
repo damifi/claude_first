@@ -1,0 +1,14 @@
+Team meeting – 24 November 2026
+
+Attendees: Anna, Ben, Chris, me
+
+Decisions
+- We move the release from 5 December to 12 December because the payment provider's sandbox is down.
+- Ben owns the migration script for the new invoice table.
+- Code freeze starts on 10 December at 18:00.
+
+Open points
+- Do we keep supporting the old CSV export? Anna will ask the two customers who still use it.
+- Load test results are expected on Thursday.
+
+Next meeting: 1 December 2026, 10:00.
