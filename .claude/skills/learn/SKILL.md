@@ -22,7 +22,8 @@ Layout (keep it when editing):
 - one `## Phase <n> – <name>` section per phase, containing `### What I learned`,
   `### Features` (one `#### F-<NNN> <title>` per feature) and `### Self-check`
 - `## AI engineering (product side)` and `## Open questions` at the end
-- each question: `**Q<n>. <question>**`, then `*My answer:*`, `*Review:*`, `*Corrected:*`
+- each question: `**Q<n>. <question>**`, the question text, a `> **Background:**` block (see
+  Mode 1, step 4), then `*My answer:*`, `*Review:*`, `*Corrected:*`
 
 Keep the milestone table's status column in sync with `docs/ROADMAP.md` whenever you edit the file.
 
@@ -35,6 +36,15 @@ No argument → use the most recently finished feature (all tasks `done`).
    (`git log --oneline --grep "T-<NNN>"`, `git show`). List the **concepts** that were new in
    this feature: technologies, patterns, agent or Claude Code features, and pitfalls that came
    up in reviews or retros (`docs/ideas.md`).
+   **The goal is learning AI engineering**, so pick concepts in this order:
+   1. **AI product concepts**: ingestion, chunking, embeddings, vector search, retrieval
+      quality, prompts, LLM API, streaming, cost, prompt injection, evals. This includes how
+      the feature prepares for or affects them, even if it has no AI code itself (e.g. why
+      ingestion rejects duplicates).
+   2. **Agentic engineering**: how agents, skills, hooks and the AI review behaved on this
+      feature, and their failure modes as seen in PRs, reviews and retros.
+   3. **General stack / software concepts**: only to fill up to 3 questions when 1 and 2 have
+      too little that is new.
 2. **Skip what's already covered.** Read `docs/LEARNINGS.md` and drop concepts that earlier
    questions already cover, unless this feature added a new angle.
 3. **Write 3–5 questions**, numbered on from the last question in the file, under the feature's
@@ -46,9 +56,19 @@ No argument → use the most recently finished feature (all tasks `done`).
    - **Exactly one hands-on exercise**: a small change the user makes **by hand** and observes
      (e.g. "change the chunk size to 200 and compare the search results"). Say what to look
      for, not what they will see. The user reverts it or keeps it on a branch; never on `main`.
+     Take it from category 1 or 2 when possible.
    Point every question to concrete files or PRs (`backend/src/backend/db.py`, PR #10), so the
    user can look it up afterwards. Leave `*My answer:*` empty.
-4. Tell the user how many questions you added and where. **Never write or hint at the answers.**
+4. **Add a `> **Background:**` block to every question**, so the user spends their time on
+   the concept, not on decoding an unfamiliar stack:
+   - 3–5 sentences explaining the **general** concept (what it is, why it matters), as a
+     textbook would, independent of this repo.
+   - Pointers: the files/PRs to read, one external doc link, and the Java/Angular equivalent
+     where one exists.
+   - **Never** say how or why this repo does it: the question asks the user to apply the
+     concept to the code, and that application is what gets reviewed. If the background would
+     answer the question, cut it back or change the question.
+5. Tell the user how many questions you added and where. **Never write or hint at the answers.**
 
 ## Mode 2: review answers (`/learn check`)
 1. Find every question that has an answer under *My answer* but no *Review* yet (also re-check
