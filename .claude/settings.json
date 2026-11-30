@@ -4,7 +4,7 @@
     "PreToolUse": [
       {
         "matcher": "Bash",
-        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/git_guard.py\"", "timeout": 10 }]
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/git_guard.py\"", "timeout": 30 }]
       },
       {
         "matcher": "Edit|Write|NotebookEdit",
@@ -58,7 +58,6 @@
       "Bash(git push origin main)",
       "Bash(git push)",
       "Bash(git push -q)",
-      "Bash(gh pr merge *)",
       "Bash(git reset *)",
       "Bash(git merge *)",
       "Bash(git rebase *)",
