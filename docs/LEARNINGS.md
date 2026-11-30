@@ -186,9 +186,24 @@ that would do to search results once F-005/F-006 exist.
 > Pointers: `docs/FEATURES.md` (F-005, F-006), PR #18 (T-012). Java analogue: an
 > idempotency key / unique business key on an import job.
 
-*My answer:*
+*My answer:* There are checks for empty content, max length, invalid characters, media type (only md and txt files allowed) and only UTF-8 text is allowed. The content of the document itself is compared using the sha256 of the upload and comparing it with the sha256 of the stored document. If this differs the same document (e.g. with additional white spaces) or near identical content is let through the check and will be uploaded to the db. This would later cause issues as the identical or near identical text would compete for the same k slots.
 
-*Review:*
+*Review:* 🟡 The core is right: the SHA-256 of the upload is compared with the stored
+`content_sha256` (a unique column, `models.py:18`). Text that differs only slightly gets
+through, and the copies would compete for the same top-k slots. Three things are missing:
+- **What exactly is hashed.** The hash is taken over the **raw uploaded bytes**, *before*
+  decoding and before the BOM is stripped (`hashlib.sha256(data)` in `validate_upload`). The
+  file name plays no part: the same bytes under another name are rejected.
+- **Concrete ways through.** The question asked for two. A file with a BOM and the same file
+  without one get different hashes, but end up with **byte-identical `content`** in the DB.
+  CRLF vs LF line endings and trailing whitespace are the other classic cases. "Near
+  identical content" is the right category, but it needs examples to show you know where
+  the check is blind.
+- **Effect beyond top-k.** The LLM gets the same passage twice, which wastes context tokens
+  and adds no information. The cited sources list two "different" documents. Deleting one
+  copy leaves the other one answering.
+The first sentence (empty file, size limit, file type, UTF-8) describes input validation, not
+duplicate detection, so it doesn't answer the question.
 
 *Corrected:*
 
@@ -211,9 +226,27 @@ model, and why can't F-005 just ignore documents that already exist?
 > <https://www.anthropic.com/news/contextual-retrieval> (first half: how a RAG index is
 > built). Java analogue: a JPA entity whose fields later batch jobs depend on.
 
-*My answer:*
+*My answer:* chunking: content, embedding: content (chunks), retrieval, showing the source of the answer: id, filename , re-indexing: id, filename (maybe not needed as id may be enough), none its for the UI: uploaded_at, size_bytes, content_type
 
-*Review:*
+Every Document uploaded before F-005 has no chunks, so a new chunks table would need ON DELETE CASCADE otherwise the delete would not delete chunks.
+
+*Review:* 🟡 Several mappings are right: `content` → chunking, `filename` (via `id`) → showing the
+source, `id` → linking chunks back to their document and rebuilding them. Corrections:
+- **Embedding and retrieval use no `documents` column directly.** The chunk text is
+  embedded, and retrieval searches the chunk vectors in a separate chunks table. The
+  document fields only come back in when the hit is shown or cited.
+- **`content_sha256` is missing.** It's the ingestion-time duplicate guard (Q6), and later
+  the cheap way to tell that a document's text is unchanged, so re-indexing can skip it.
+- **`content_type` isn't UI-only.** Markdown can be chunked along headings, plain text along
+  paragraphs. That's one of F-005's chunking decisions (`docs/FEATURES.md`, F-005).
+- `uploaded_at` can also appear in a citation ("notes from 24 Nov"), so it isn't pure UI.
+- **Second part:** you joined two separate problems with "so". (1) Documents uploaded before
+  F-005 have no chunks, so F-005 needs a **backfill** (index them afterwards) or a visible
+  "not indexed" state. Otherwise they silently never show up in search. (2) Independently,
+  `delete_document` uses a Core `delete(Document)` (`documents.py`), which skips
+  ORM-level cascades. The chunks foreign key therefore needs `ON DELETE CASCADE` in the
+  database. The third point from the retro (UTC normalization only in `list_documents`, not
+  in `DocumentOut`) is missing.
 
 *Corrected:*
 
@@ -237,9 +270,20 @@ orchestrator's instructions? And what would make this more robust than better wo
 > <https://www.anthropic.com/research/building-effective-agents>. Java analogue: an
 > untyped `String status` passed between services versus an enum in a shared contract.
 
-*My answer:*
+*My answer:* The AI reviewer judged the severity wrong. The word optional let the agent to downgrade a minor finding to a nit. It now always uses the severity label. A more robust way is to use structured output to make the check in code, not in another LLM.
 
-*Review:*
+*Review:* 🟡 Structured output checked by code is exactly the robust fix ✅. The chain is a bit
+off, though. The AI reviewer **labelled the finding correctly as `**[minor]**`**, then ended
+with "This is optional." (PR #23, finding 1). Its prompt defined `nit (optional)`, so the model
+mixed the nit wording into a minor finding. The finding was lost on the **receiving** side:
+the orchestrator (step 6c of `/next-task`) read the prose instead of the label, and nothing
+forced it to record an outcome per finding. So the label wasn't wrong. Label and text
+contradicted each other, and the consumer trusted the text.
+Why both places (not answered): the prompt fix stops the producer from writing the
+contradiction. The skill fix makes the consumer rely only on the label, and adds a mandatory
+log line with one outcome per finding, so a drop becomes visible even if the wording slips
+again. That's defense in depth between two LLM steps; neither side should depend on the
+other's prose. "It now always uses the severity label" is true only for the orchestrator.
 
 *Corrected:*
 
@@ -264,9 +308,21 @@ change to `planner.md` in PR #26: does it fix the cause, and what does it cost?
 > (orchestrator-workers, evaluator-optimizer). Java/Angular analogue: a ticket's acceptance
 > criteria versus what QA tests in review.
 
-*My answer:*
+*My answer:* /
 
-*Review:*
+*Review:* ❌ Not answered (`/`). Pointers for your *Corrected*:
+- Compare what each agent is **told to do**. The test-writer turns the task's acceptance
+  criteria into tests (`test-writer.md`, Process 3–4). The implementer writes code until
+  those tests pass. Neither is asked to look for problems that no criterion mentions.
+  `reviewer.md` is.
+- Now read T-016's criteria: does any of them mention an upload during the initial load, or
+  after a failed load? PR #24, round 1, finding 1, and the AI review minor are exactly those
+  two cases.
+- Then the "where must knowledge live" part: a requirement can only shape the work of the
+  agents that see it, at the moment they see it. Think about which agent first sees the
+  spec, and what one missing line there costs later (count the fix rounds in T-016's Log).
+- For PR #26's `planner.md` rule, weigh what it fixes (the cause, upstream) against what it
+  costs (more criteria and tests per UI task, and the risk of over-specifying).
 
 *Corrected:*
 
@@ -292,9 +348,19 @@ bulk fermentation take?" return in its top 3? Delete the copies in the UI afterw
 > Java analogue: `MessageDigest.getInstance("SHA-256")` over a file's bytes versus over
 > `String.strip()` of its text.
 
-*My answer:*
+*My answer:* The search would return the same or almost the same texts/vectors in its top 3.
 
-*Review:*
+*Review:* 🟡 The prediction points the right way, but it's one line, and the hands-on part
+(which copies were rejected or accepted, how the rows differ) isn't reported. Run it and add
+what you observed under *Corrected*. Things to look for:
+- Which kinds of change produced a new row, and whether `size_bytes` differs while the text
+  looks the same.
+- For a BOM copy, compare the stored `content` of both rows (`select id, md5(content) from
+  documents`). What does that tell you about where the hash is taken?
+- A sharper prediction: the top 3 for the bulk-fermentation question would be the *same*
+  "Bulk ferment…" chunk from each copy, under different file names. That pushes out the
+  *other* relevant chunk ("Too little bulk fermentation gives a dense crumb…"), so the LLM
+  would get less information, not more. That's the real cost of duplicates in retrieval.
 
 *Corrected:*
 
