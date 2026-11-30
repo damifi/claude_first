@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -73,6 +73,14 @@ def validate_upload(filename: str, data: bytes) -> ValidatedUpload:
     )
 
 
+def _ensure_utc(value: datetime) -> datetime:
+    """Attach UTC to a naive datetime (same wall-clock); leave aware ones unchanged.
+
+    Some drivers (SQLite) return naive values; stored times are UTC.
+    """
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
 class DocumentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -81,6 +89,8 @@ class DocumentOut(BaseModel):
     content_type: str
     size_bytes: int
     uploaded_at: datetime
+
+    _utc_uploaded_at = field_validator("uploaded_at", mode="after")(_ensure_utc)
 
 
 def _duplicate(existing_name: str) -> HTTPException:
@@ -142,10 +152,7 @@ def list_documents(session: Annotated[Session, Depends(get_session)]) -> list[Do
             filename=row.filename,
             content_type=row.content_type,
             size_bytes=row.size_bytes,
-            # Some drivers (SQLite) return naive values; stored times are UTC.
-            uploaded_at=row.uploaded_at
-            if row.uploaded_at.tzinfo
-            else row.uploaded_at.replace(tzinfo=UTC),
+            uploaded_at=row.uploaded_at,
         )
         for row in rows
     ]
