@@ -4,6 +4,7 @@ title: Add the chunks table and documents.indexed_at via a migration
 feature: F-005
 status: ready
 area: backend
+risk: normal
 depends_on: []
 ---
 

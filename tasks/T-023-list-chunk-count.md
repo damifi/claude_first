@@ -4,6 +4,7 @@ title: Return chunk count and index state in the document list
 feature: F-005
 status: ready
 area: backend
+risk: normal
 depends_on: [T-022]
 ---
 

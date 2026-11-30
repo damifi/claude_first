@@ -4,6 +4,7 @@ title: Split document text into overlapping chunks
 feature: F-005
 status: ready
 area: backend
+risk: low
 depends_on: []
 ---
 

@@ -4,6 +4,7 @@ title: Index not-yet-indexed documents at backend startup
 feature: F-005
 status: ready
 area: backend
+risk: normal
 depends_on: [T-022]
 ---
 

@@ -4,6 +4,7 @@ title: Show each document's index state and chunk count in the list
 feature: F-005
 status: ready
 area: frontend
+risk: low
 depends_on: [T-023]
 ---
 
