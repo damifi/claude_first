@@ -89,7 +89,7 @@ def parse_merge(args: list[str]) -> MergeRequest | str:
         if len(shas) != 1 or not _is_sha(shas[0]):
             return (
                 f"Arming needs the PR's current head commit: {MERGE_FORM} "
-                "(full 40-character sha from `gh pr view <number> --json headRefOid`)."
+                "(full 40-character sha of the commit you pushed last: `git rev-parse HEAD`)."
             )
         return MergeRequest(numbers[0], arm=True, head_sha=shas[0])
     return (
