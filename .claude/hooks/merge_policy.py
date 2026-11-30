@@ -114,20 +114,48 @@ def _run(command: list[str], cwd: Path, timeout: float) -> str:
 
 
 def load_pull_request(number: str, cwd: Path) -> PullRequest:
-    fields = "state,isDraft,baseRefName,headRefName,files"
-    data = json.loads(_run(["gh", "pr", "view", number, "--json", fields], cwd, timeout=12))
+    """Load the PR from GitHub. Files come from the paginated files API (not capped at 100)
+    and include a renamed file's old path, so a move out of a forbidden path is caught.
+    Raises if the file list looks incomplete; the hook then blocks (fail closed)."""
+    fields = "state,isDraft,baseRefName,headRefName,changedFiles"
+    data = json.loads(_run(["gh", "pr", "view", number, "--json", fields], cwd, timeout=8))
+    listing = _run(
+        [
+            "gh",
+            "api",
+            "--paginate",
+            f"repos/{{owner}}/{{repo}}/pulls/{number}/files?per_page=100",
+            "--jq",
+            ".[] | {filename, previous_filename}",
+        ],
+        cwd,
+        timeout=8,
+    )
+    entries = [json.loads(line) for line in listing.splitlines() if line.strip()]
+    if len(entries) != data["changedFiles"]:
+        raise RuntimeError(
+            f"PR #{number} lists {len(entries)} of {data['changedFiles']} changed files"
+        )
+    files: list[str] = []
+    for entry in entries:
+        files.append(entry["filename"])
+        if entry.get("previous_filename"):
+            files.append(entry["previous_filename"])
     return PullRequest(
         state=data["state"],
         draft=bool(data["isDraft"]),
         base=data["baseRefName"],
         head=data["headRefName"],
-        files=tuple(f["path"] for f in data["files"]),
+        files=tuple(files),
     )
 
 
 def risk_on_main(task_file: str, cwd: Path) -> str | None:
+    """Return the task's risk on the current origin/main (fetched first, so a risk the human
+    lowered on main counts), or None if the file doesn't exist there."""
+    _run(["git", "fetch", "-q", "origin", "main"], cwd, timeout=8)
     try:
-        text = _run(["git", "show", f"origin/main:{task_file}"], cwd, timeout=5)
+        text = _run(["git", "show", f"origin/main:{task_file}"], cwd, timeout=3)
     except RuntimeError:
         return None
     return parse_risk(text)

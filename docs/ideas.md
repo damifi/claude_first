@@ -136,3 +136,13 @@ Triage list for the human: improvement suggestions from retros; pick what to act
 Not repeated here, but seen again in F-004: F-003 items 2 and 3 are still open. PR #23 nit 3
 is another guard that no test can prove, and `frontend/src/api/documents.ts:43-66` duplicates
 the fetch/JSON helpers of `health.ts`.
+
+## Seen while adding auto-merge (2026-11-30)
+
+1. **[process] git guard checks quoted text as if it were a command** (effort: S)
+   `_check_simple` in `.claude/hooks/git_guard.py` re-parses every argument that contains
+   whitespace and the letters `git`/`gh`, and the whole command fails to parse when a heredoc
+   has an apostrophe. So harmless commands are blocked: `grep -c "gh pr merge" file`,
+   `grep "git reset" docs/x.md`, `cat >> file <<EOF` with "don't" in the text. Recurse only
+   into arguments of real nested shells (`bash -c`, `sh -c`, `eval`, `powershell -Command`),
+   and treat heredoc bodies as data. Pre-existing; fails safe, but costs retries.
