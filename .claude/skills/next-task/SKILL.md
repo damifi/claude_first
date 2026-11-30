@@ -130,23 +130,27 @@ for another AI pass, ask the user (it's the `ai-review` label, which costs usage
 ## 6d. Auto-merge (only `risk: low`)
 Arm auto-merge only if **all** hold; otherwise leave the PR for the human and say why in the
 report:
-- the task file **on `main`** has `risk: low` (`git show origin/main:tasks/<file>`);
+- the task file **on `main`** has `risk: low` and `status: ready`
+  (`git show origin/main:tasks/<file>`);
 - the last reviewer report has `Verdict: APPROVE` and `Risk: low, confirmed`;
 - CI was green, and every AI review finding has its outcome (step 6c), none still open;
 - nothing in this run is waiting for a human decision.
 
 Then, as the very last action on the branch:
-1. Add `; auto-merge armed (risk: low)` to the AI review log line before committing it in
-   step 6c, so no further commit is needed.
-2. `gh pr merge <pr> --auto --squash` (nothing else: the git-safety hook only allows this form
-   and checks the risk on `main` and the changed files). GitHub merges once the required
-   checks on the latest commit pass.
-3. After arming, never push to the branch again. If a change is needed after all, first
+1. Add `; auto-merge requested (risk: low)` to the AI review log line before committing it in
+   step 6c, so no further commit is needed once arming works.
+2. `gh pr merge <pr> --auto --squash`, as a command of its own (nothing else: the git-safety
+   hook only allows this form and checks PR, risk and status on `main`, and the changed
+   files). GitHub merges once the required checks on the latest commit pass.
+3. After arming, don't push to the branch: the hook blocks pushes to a task branch whose PR
+   has auto-merge armed. If a change is needed after all, first
    `gh pr merge <pr> --disable-auto`, then follow the normal steps; arm again only if the
    conditions above still hold.
 
-If the hook blocks the command, don't look for a workaround: report its reason; the PR waits
-for the human.
+If the hook blocks the arming, don't look for a workaround: add a log line
+`- <date> orchestrator: auto-merge refused: <hook reason>`, commit `chore(<id>): log merge
+state`, push (allowed: nothing is armed) and report the reason; the PR waits for the human.
+Arming needs a permission prompt unless the session runs in auto mode.
 
 ## 7. Report
 Give the user: task id/title, PR link, CI result (green, or what failed), the AI review's

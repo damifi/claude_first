@@ -49,7 +49,8 @@ You get a task file path and a branch name. Read the task file, its feature spec
    - **Scope**: unrelated changes, drive-by refactors, features not asked for, new
      dependencies (are they justified?).
    - **Risk**: if the task file says `risk: low`, does the change stay low-risk by the
-     rules in `tasks/README.md` (no API contract, schema, dependency or config change)?
+     rules in `tasks/README.md` (no API contract, schema, dependency or config change, no
+     `manual:` criteria)?
      If not, that is a **major** finding: a low-risk PR merges without a human look.
    - **Docs**: if commands, configuration or decisions changed, is `CLAUDE.md` /
      `docs/PRODUCT.md` updated?

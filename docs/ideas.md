@@ -146,3 +146,17 @@ the fetch/JSON helpers of `health.ts`.
    `grep "git reset" docs/x.md`, `cat >> file <<EOF` with "don't" in the text. Recurse only
    into arguments of real nested shells (`bash -c`, `sh -c`, `eval`, `powershell -Command`),
    and treat heredoc bodies as data. Pre-existing; fails safe, but costs retries.
+
+2. **[process] Re-check the merge policy on GitHub, not only in the local hook** (effort: M)
+   The hook checks a low-risk PR when auto-merge is armed and blocks later pushes from Claude
+   sessions, but anything outside a Claude session (another tool, the web UI) can still push
+   to an armed branch. A required CI job that, on PRs with auto-merge enabled, re-runs
+   `merge_policy` (risk/status on `main`, changed files) against the final diff would close
+   this on GitHub's side. (Reviewer, PR #29, major 2, option b.)
+
+3. **[process] Other merge paths the git guard doesn't gate** (effort: S)
+   `gh api -X PUT repos/{owner}/{repo}/pulls/N/merge`, `gh api graphql` with
+   `mergePullRequest` / `enablePullRequestAutoMerge`, and gh aliases (`gh alias set pm "pr
+   merge"`, then `gh pm N --admin`) bypass `merge_policy`. Pre-existing, but now the hook is
+   the only gate (the settings deny rule for `gh pr merge` is gone). Block `gh alias set`
+   and `gh api` calls whose path or query mentions merge. (Reviewer, PR #29, minor 6.)

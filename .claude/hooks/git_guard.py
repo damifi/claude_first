@@ -2,9 +2,14 @@
 
 Blocks reset, merge, rebase, non-fast-forward pulls, stash (except list/show), force branch
 moves/deletes, `clean -f`, `gh pr merge` (except arming auto-merge for a low-risk task, see
-merge_policy.py), and every push that could change `main` or rewrite
-history. Commands are tokenized (quotes, `&&`, `;`, `|`, subshells) and nested shells such as
-`bash -c "..."` are checked recursively. Best effort, not a sandbox.
+merge_policy.py), every push that could change `main` or rewrite history, and pushes to a task
+branch whose PR has auto-merge armed. Commands are tokenized (quotes, `&&`, `;`, `|`,
+subshells) and nested shells such as `bash -c "..."` are checked recursively. Best effort, not
+a sandbox.
+
+Checks that need GitHub/git lookups (arming auto-merge, pushing a task branch) run only after
+every syntax check of the whole command line has passed, and at most one per command line, so
+the hook stays within its timeout (a timed-out hook might not block).
 """
 
 import shlex
@@ -12,8 +17,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import merge_policy
 from hooklib import current_branch, run_guard
-from merge_policy import check_merge
 
 PROTECTED_BRANCHES: frozenset[str] = frozenset({"main", "master"})
 OPERATORS: frozenset[str] = frozenset({";", "&", "&&", "|", "||", "(", ")", "\n"})
@@ -22,6 +27,8 @@ WRAPPERS: frozenset[str] = frozenset({"sudo", "env", "command", "exec", "time", 
 GIT_OPTS_WITH_VALUE: frozenset[str] = frozenset(
     {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix"}
 )
+# gh flags that take a separate value and may sit between `pr` and `merge`: `gh pr -R o/r merge`.
+GH_OPTS_WITH_VALUE: frozenset[str] = frozenset({"-R", "--repo", "--hostname"})
 PUSH_FORCE_FLAGS: tuple[str, ...] = (
     "-f",
     "--force",
@@ -35,12 +42,35 @@ PUSH_FORCE_FLAGS: tuple[str, ...] = (
 )
 
 BranchResolver = Callable[[Path], str | None]
+Lookup = Callable[[], str | None]
 
 
 def check_command(
-    command: str, cwd: Path, branch_of: BranchResolver = current_branch
+    command: str,
+    cwd: Path,
+    branch_of: BranchResolver = current_branch,
+    armed_of: merge_policy.ArmedLoader | None = None,
 ) -> str | None:
     """Return a block reason for a shell command line, or None if it is allowed."""
+    lookups: list[Lookup] = []
+    reason = _check_line(command, cwd, branch_of, armed_of, lookups)
+    if reason:
+        return reason
+    if len(lookups) > 1:
+        return (
+            "Only one `gh pr merge` or task-branch push per command line: run them as "
+            "separate commands."
+        )
+    return lookups[0]() if lookups else None
+
+
+def _check_line(
+    command: str,
+    cwd: Path,
+    branch_of: BranchResolver,
+    armed_of: merge_policy.ArmedLoader | None,
+    lookups: list[Lookup],
+) -> str | None:
     try:
         lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
         lexer.whitespace_split = True
@@ -52,7 +82,7 @@ def check_command(
         return None
 
     for simple in _split(tokens):
-        reason = _check_simple(simple, cwd, branch_of)
+        reason = _check_simple(simple, cwd, branch_of, armed_of, lookups)
         if reason:
             return reason
     return None
@@ -68,11 +98,17 @@ def _split(tokens: list[str]) -> list[list[str]]:
     return [c for c in commands if c]
 
 
-def _check_simple(args: list[str], cwd: Path, branch_of: BranchResolver) -> str | None:
+def _check_simple(
+    args: list[str],
+    cwd: Path,
+    branch_of: BranchResolver,
+    armed_of: merge_policy.ArmedLoader | None,
+    lookups: list[Lookup],
+) -> str | None:
     # Nested command strings (`bash -c "git reset"`, `eval "..."`, PowerShell -Command ...).
     for arg in args[1:]:
         if any(ch.isspace() for ch in arg) and ("git" in arg or "gh" in arg):
-            reason = check_command(arg, cwd, branch_of)
+            reason = _check_line(arg, cwd, branch_of, armed_of, lookups)
             if reason:
                 return reason
 
@@ -87,11 +123,11 @@ def _check_simple(args: list[str], cwd: Path, branch_of: BranchResolver) -> str 
         return None
     program = _name(args[0])
     if program == "git":
-        return _check_git(args[1:], cwd, branch_of)
-    if program == "gh" and args[1:3] == ["pr", "merge"]:
-        return check_merge(args[3:], cwd)
+        return _check_git(args[1:], cwd, branch_of, armed_of, lookups)
+    if program == "gh":
+        return _check_gh(args[1:], cwd, lookups)
     if program in {"eval"}:
-        return check_command(" ".join(args[1:]), cwd, branch_of)
+        return _check_line(" ".join(args[1:]), cwd, branch_of, armed_of, lookups)
     return None
 
 
@@ -100,7 +136,37 @@ def _name(token: str) -> str:
     return name.removesuffix(".exe")
 
 
-def _check_git(args: list[str], cwd: Path, branch_of: BranchResolver) -> str | None:
+def _check_gh(args: list[str], cwd: Path, lookups: list[Lookup]) -> str | None:
+    """Find the subcommand path past any flags (`gh pr -R o/r merge 1`), then apply the
+    merge policy to `pr merge`. Everything that isn't the path goes to the policy, so a
+    `-R`/`--repo` there is rejected as an unknown flag."""
+    path: list[int] = []
+    i = 0
+    while i < len(args) and len(path) < 2:
+        if args[i].startswith("-"):
+            if args[i] in GH_OPTS_WITH_VALUE:
+                i += 1
+        else:
+            path.append(i)
+        i += 1
+    if [args[p] for p in path] != ["pr", "merge"]:
+        return None
+    rest = [a for j, a in enumerate(args) if j not in path]
+    request = merge_policy.parse_merge(rest)
+    if isinstance(request, str):
+        return request
+    if request.arm:
+        lookups.append(lambda: merge_policy.check_arming(request.number, cwd))
+    return None
+
+
+def _check_git(
+    args: list[str],
+    cwd: Path,
+    branch_of: BranchResolver,
+    armed_of: merge_policy.ArmedLoader | None,
+    lookups: list[Lookup],
+) -> str | None:
     # Consume global options, honoring -C <path> for the branch lookup.
     i = 0
     while i < len(args) and args[i].startswith("-"):
@@ -131,7 +197,7 @@ def _check_git(args: list[str], cwd: Path, branch_of: BranchResolver) -> str | N
     if sub == "clean" and any(_has_short_flag(a, "f") or a == "--force" for a in rest):
         return "`git clean -f` is blocked: it deletes untracked files."
     if sub == "push":
-        return _check_push(rest, cwd, branch_of)
+        return _check_push(rest, cwd, branch_of, armed_of, lookups)
     return None
 
 
@@ -139,7 +205,13 @@ def _has_short_flag(arg: str, flag: str) -> bool:
     return arg.startswith("-") and not arg.startswith("--") and flag in arg[1:]
 
 
-def _check_push(rest: list[str], cwd: Path, branch_of: BranchResolver) -> str | None:
+def _check_push(
+    rest: list[str],
+    cwd: Path,
+    branch_of: BranchResolver,
+    armed_of: merge_policy.ArmedLoader | None,
+    lookups: list[Lookup],
+) -> str | None:
     for arg in rest:
         if any(arg == f or arg.startswith(f + "=") for f in PUSH_FORCE_FLAGS) or (
             _has_short_flag(arg, "f") or _has_short_flag(arg, "d")
@@ -147,6 +219,7 @@ def _check_push(rest: list[str], cwd: Path, branch_of: BranchResolver) -> str | 
             return f"`git push {arg}` is blocked: no force-push, delete, mirror or --all pushes."
     positional = [a for a in rest if not a.startswith("-")]
     refspecs = positional[1:]  # first positional is the remote
+    targets: list[str] = []
     if not refspecs:
         branch = branch_of(cwd)
         if branch is None or branch in PROTECTED_BRANCHES:
@@ -154,7 +227,7 @@ def _check_push(rest: list[str], cwd: Path, branch_of: BranchResolver) -> str | 
                 f"Bare `git push` on branch {branch or '(unknown)'} is blocked. "
                 "Push a task branch explicitly: `git push -u origin task/<id>-<slug>`."
             )
-        return None
+        targets.append(branch)
     for spec in refspecs:
         if spec.startswith("+"):
             return f"Force refspec `{spec}` is blocked."
@@ -162,10 +235,17 @@ def _check_push(rest: list[str], cwd: Path, branch_of: BranchResolver) -> str | 
         if spec.startswith(":"):
             return f"Deleting a remote branch (`{spec}`) is blocked."
         target = (dst or src).removeprefix("refs/heads/")
-        if target in PROTECTED_BRANCHES or (
-            src == "HEAD" and not dst and branch_of(cwd) in PROTECTED_BRANCHES
-        ):
+        if target == "HEAD":
+            target = branch_of(cwd) or "HEAD"
+        if target in PROTECTED_BRANCHES:
             return f"Pushing to `{target}` is blocked: changes reach main only via a merged PR."
+        targets.append(target)
+    task_targets = sorted({t for t in targets if t.startswith("task/")})
+    if len(task_targets) > 1:
+        return "Push one task branch at a time."
+    if task_targets:
+        branch = task_targets[0]
+        lookups.append(lambda: merge_policy.check_push_target(branch, cwd, armed_of))
     return None
 
 
