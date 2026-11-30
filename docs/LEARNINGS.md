@@ -18,7 +18,7 @@ but never writes them for me.
 |---|---|---|---|
 | 1 | Foundation | ✅ | uv, Vite, `CLAUDE.md`, permissions, Docker/WSL |
 | 2 | Agents + task board | ✅ | subagents, skills as orchestrator, TDD pipeline, approval gates, derived state |
-| 3 | Harness | ⏳ | hooks, CI, AI review in CI, branch protection, E2E |
+| 3 | Harness | ✅ | hooks, CI, AI review in CI, branch protection, E2E |
 | 4 | Autonomy | ⬜ | worktrees, auto-merge, `/loop`, Agent SDK |
 | 5 | Reuse | ⬜ | plugins, marketplace, stack-agnostic agents |
 | – | AI engineering (product) | ⬜ | chunking, embeddings, vector search, LLM API, streaming, evals |
@@ -158,10 +158,81 @@ than compacting in the middle of it.
 
 ---
 
-## Phase 3 – Harness ⏳
+## Phase 3 – Harness ✅
 
 ### What I learned
 - …
+
+### Features
+
+#### F-004 Upload + document list
+- …
+
+**Q6. Migrations at startup: why here, and why not everywhere?**
+The backend runs Alembic `upgrade head` in the FastAPI lifespan, right after
+`ensure_vector_extension` (`backend/src/backend/main.py:17-28`,
+`backend/src/backend/migrations/`; decision 2 in `docs/features/F-004-upload-and-document-list.md`).
+How does this compare to Flyway/Liquibase in a Spring Boot app? What does it give this project,
+and what problems would it cause for a production service running several instances at once?
+
+*My answer:*
+
+*Review:*
+
+*Corrected:*
+
+**Q7. What happens if two tabs upload the same file at the same moment?**
+Walk through `upload_document` in `backend/src/backend/documents.py` for both requests. Which
+one gets `201`, what does the other one get, and which lines decide that? Why does the code keep
+**both** the `select` lookup and the unique constraint on `content_sha256`, when either one looks
+enough on its own?
+
+*My answer:*
+
+*Review:*
+
+*Corrected:*
+
+**Q8. What can a SQLite unit test not tell you about Postgres?**
+The backend unit tests use an in-memory SQLite engine with `StaticPool` and swap the DB session
+via `app.dependency_overrides[get_session]` (`backend/tests/test_documents_list_delete.py:20-39`).
+Why `StaticPool`, and what is the Spring equivalent of `dependency_overrides`? Then look at the
+"naive values" comment in `list_documents` (`documents.py`, PR #21): what kind of bug can this
+test setup hide, and which tests in this repo catch it instead?
+
+*My answer:*
+
+*Review:*
+
+*Corrected:*
+
+**Q9. Why does `Documents.tsx` pass a function to `setDocuments`?**
+In `frontend/src/components/Documents.tsx`, `onUploaded` calls
+`setDocuments((docs) => [doc, ...(docs ?? [])])` instead of `setDocuments([doc, ...documents])`,
+and the initial load merges into `prev` instead of replacing it. Explain what could go wrong
+with the simpler versions, using the race that T-016 needed fix rounds for (PR #24). How would
+the same bug show up in an Angular component that keeps the list in a field?
+
+*My answer:*
+
+*Review:*
+
+*Corrected:*
+
+**Q10. Hands-on: take away the duplicate lookup.**
+On a branch (not `main`), comment out the two lines in `upload_document` that look up `existing`
+and raise `_duplicate(...)`. Start the stack (`docker compose up -d`, backend dev server,
+`npm run dev`) and upload the same file twice in the UI. Look at: the status code and message the
+UI shows, the backend log, how many rows `documents` has for that file, and which code path
+produced the response. Then, without trying it: what would happen if you instead removed
+`unique=True` from the `Document` model in `backend/src/backend/models.py` and restarted? Why?
+Revert or drop the branch afterwards.
+
+*My answer:*
+
+*Review:*
+
+*Corrected:*
 
 ### Self-check
 (questions added when the phase is done)
