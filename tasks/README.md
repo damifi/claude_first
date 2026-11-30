@@ -51,9 +51,10 @@ one line each: `- [minor] <file>: <problem> (review round <n> | AI review)`. Rea
 ```
 
 ## Risk
-`risk: low` lets `/next-task` arm GitHub auto-merge (`gh pr merge <n> --auto --squash --match-head-commit <sha>`): the PR
-merges by itself once the required checks pass. Everything else waits for the human. A missing
-`risk` field counts as `normal`.
+`risk: low` lets `/next-task` arm GitHub auto-merge
+(`gh pr merge <n> --auto --squash --match-head-commit <sha>`): the PR merges by itself once
+the required checks pass. Everything else waits for the human. A missing `risk` field counts
+as `normal`.
 
 A task is `low` only if **all** of these hold (when in doubt: `normal`):
 - it changes only application code and tests: `backend/src/backend/` (not `migrations/`),

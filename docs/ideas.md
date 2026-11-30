@@ -160,3 +160,18 @@ the fetch/JSON helpers of `health.ts`.
    merge"`, then `gh pm N --admin`) bypass `merge_policy`. Pre-existing, but now the hook is
    the only gate (the settings deny rule for `gh pr merge` is gone). Block `gh alias set`
    and `gh api` calls whose path or query mentions merge. (Reviewer, PR #29, minor 6.)
+
+4. **[process] git config can redirect a push past the git guard** (effort: M)
+   The guard reads the push destination from the refspec text, but git applies config on top:
+   `git -c remote.origin.push=<src>:refs/heads/main push origin <src>`, the same via
+   `GIT_CONFIG_COUNT/KEY_n/VALUE_n` env vars, `git -c alias.p=push p origin HEAD:main`, or
+   persistent `git config remote.origin.push` / `alias.*` / `push.default=upstream` with
+   `git branch -u origin/main`. Each pushes to `main` or to an armed task branch while the hook
+   sees a harmless target (reviewer confirmed with `--dry-run`, PR #29 round 3, blocker 1).
+   Pre-existing for `main`, and there are always more such corners. Decision (2026-11-30): the
+   hooks guard against agent **mistakes**, not against an agent working around them; agents use
+   the human's admin login, so local hooks can never be the last line. Real enforcement belongs
+   on GitHub: idea 2 above (CI policy check) plus a ruleset without admin bypass for `main`.
+   Cheap partial hardening if wanted: block `-c`/`--config-env` and `GIT_CONFIG_*`/`GIT_DIR`
+   on `git push`, resolve git aliases, refuse pushes when a push refmap or
+   `push.default=upstream` is configured.
