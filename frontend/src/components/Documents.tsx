@@ -52,9 +52,8 @@ function Documents() {
         onUploaded={(doc) => setDocuments((docs) => [doc, ...(docs ?? [])])}
       />
       {deleteError && <p role="alert">{deleteError}</p>}
-      {loadFailed && !documents?.length ? (
-        <p role="alert">Could not load documents.</p>
-      ) : documents === null ? (
+      {loadFailed && <p role="alert">Could not load documents.</p>}
+      {loadFailed && !documents?.length ? null : documents === null ? (
         <p>Loading documents…</p>
       ) : documents.length === 0 ? (
         <p>No documents yet.</p>

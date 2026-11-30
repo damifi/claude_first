@@ -109,6 +109,7 @@ describe('Documents', () => {
     )
     expect(screen.queryByText('Loading documents…')).not.toBeInTheDocument()
     expect(screen.queryByText('No documents yet.')).not.toBeInTheDocument()
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
   })
 
   it('shows the same alert when the network is down', async () => {
@@ -488,5 +489,12 @@ describe('Documents upload', () => {
 
     const item = await screen.findByRole('listitem')
     expect(item).toHaveTextContent('fresh.txt')
+    // The load error must stay visible: the list is not the complete list.
+    expect(screen.getByText('Could not load documents.')).toBeInTheDocument()
+    expect(
+      screen
+        .getAllByRole('alert')
+        .some((a) => a.textContent?.includes('Could not load documents.')),
+    ).toBe(true)
   })
 })
