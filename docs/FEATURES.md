@@ -104,6 +104,14 @@ vectors are in the database.
 **Decisions to make:** chunk size and overlap, which embedding model, index synchronously
 during upload or in the background.
 
+**Constraints from F-004** (retro F-004, item 3 in `docs/ideas.md`):
+- Documents uploaded before F-005 have no chunks: decide between a backfill (a migration or a
+  startup job) and a visible "not indexed" state with a re-index action.
+- `delete_document` uses a Core `delete(Document)`, which skips ORM cascades: the chunks
+  table's foreign key needs `ON DELETE CASCADE` in the database.
+- The naive→UTC timestamp fix lives only in `list_documents`, not in `DocumentOut`: move it
+  into a `DocumentOut` validator before adding fields (e.g. the chunk count).
+
 ---
 
 ## F-006 Semantic search
