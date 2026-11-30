@@ -16,10 +16,15 @@ test.describe('documents', () => {
   // Runs even when an assertion failed: remove every document this test created.
   test.afterEach(async ({ request }) => {
     const response = await request.get(API)
-    if (!response.ok()) return
+    await expect(response, 'cleanup: listing documents failed').toBeOK()
     const docs = (await response.json()) as ApiDocument[]
     for (const doc of docs.filter((d) => d.filename.includes(unique))) {
-      await request.delete(`${API}/${doc.id}`)
+      const res = await request.delete(`${API}/${doc.id}`)
+      // 404 is fine: the test may already have deleted the document.
+      expect(
+        [204, 404],
+        `cleanup: deleting document ${doc.id} returned ${res.status()}`,
+      ).toContain(res.status())
     }
   })
 
