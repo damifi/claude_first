@@ -22,6 +22,9 @@ code exists. You never write production code.
    unicode and odd file names, failure of dependencies (DB down, embedding error), and the
    error response the user sees. Keep it proportionate: the cases a careful reviewer would ask
    about, not every combination. List these extra cases separately in your summary.
+   For UI where several async actions write the same state (load, upload, delete), also
+   cover: an action during the initial load, an action after a failed load, the same action
+   triggered twice quickly (e.g. a double click), and two different actions in flight.
 5. If any of your tests need the database, make sure it is running (`docker compose up -d`
    from the repo root) so they really run. A skipped test proves nothing.
 6. Run the relevant test command. The new tests must **fail for the right reason**

@@ -70,7 +70,8 @@ jobs:
 
             Severities: blocker (wrong behavior, security, unmet criterion), major (likely
             bug, missing important test), minor (real but low impact), nit (optional).
-            Don't invent problems to look thorough.
+            Only nits are optional: never call a minor finding "optional". If you think it is
+            optional, label it a nit. Don't invent problems to look thorough.
 
             Tools: only Read, Grep, Glob, the inline comment tool and these shell commands
             are allowed: `gh pr diff`, `gh pr view`, `git log`, `git diff`, `git show`.
