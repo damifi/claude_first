@@ -1,7 +1,8 @@
 """PreToolUse hook for Bash: block destructive git/gh commands, in any form.
 
 Blocks reset, merge, rebase, non-fast-forward pulls, stash (except list/show), force branch
-moves/deletes, `clean -f`, `gh pr merge`, and every push that could change `main` or rewrite
+moves/deletes, `clean -f`, `gh pr merge` (except arming auto-merge for a low-risk task, see
+merge_policy.py), and every push that could change `main` or rewrite
 history. Commands are tokenized (quotes, `&&`, `;`, `|`, subshells) and nested shells such as
 `bash -c "..."` are checked recursively. Best effort, not a sandbox.
 """
@@ -12,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from hooklib import current_branch, run_guard
+from merge_policy import check_merge
 
 PROTECTED_BRANCHES: frozenset[str] = frozenset({"main", "master"})
 OPERATORS: frozenset[str] = frozenset({";", "&", "&&", "|", "||", "(", ")", "\n"})
@@ -87,7 +89,7 @@ def _check_simple(args: list[str], cwd: Path, branch_of: BranchResolver) -> str 
     if program == "git":
         return _check_git(args[1:], cwd, branch_of)
     if program == "gh" and args[1:3] == ["pr", "merge"]:
-        return "Merging PRs is the human's job (`gh pr merge` is blocked)."
+        return check_merge(args[3:], cwd)
     if program in {"eval"}:
         return check_command(" ".join(args[1:]), cwd, branch_of)
     return None

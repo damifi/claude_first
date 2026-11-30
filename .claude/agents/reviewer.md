@@ -48,6 +48,9 @@ You get a task file path and a branch name. Read the task file, its feature spec
      helpers, naming, unnecessary complexity, public API shape.
    - **Scope**: unrelated changes, drive-by refactors, features not asked for, new
      dependencies (are they justified?).
+   - **Risk**: if the task file says `risk: low`, does the change stay low-risk by the
+     rules in `tasks/README.md` (no API contract, schema, dependency or config change)?
+     If not, that is a **major** finding: a low-risk PR merges without a human look.
    - **Docs**: if commands, configuration or decisions changed, is `CLAUDE.md` /
      `docs/PRODUCT.md` updated?
 
@@ -69,6 +72,7 @@ Don't invent problems to look thorough, and don't stay silent to look agreeable.
 
 **Verdict: APPROVE | CHANGES_REQUESTED**
 <one or two sentences: overall assessment>
+**Risk:** low, confirmed | low, exceeded (see findings) | normal
 
 ### Checks
 | Check | Result |
