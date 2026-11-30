@@ -168,12 +168,23 @@ than compacting in the middle of it.
 #### F-004 Upload + document list
 - …
 
-**Q6. Migrations at startup: why here, and why not everywhere?**
-The backend runs Alembic `upgrade head` in the FastAPI lifespan, right after
-`ensure_vector_extension` (`backend/src/backend/main.py:17-28`,
-`backend/src/backend/migrations/`; decision 2 in `docs/features/F-004-upload-and-document-list.md`).
-How does this compare to Flyway/Liquibase in a Spring Boot app? What does it give this project,
-and what problems would it cause for a production service running several instances at once?
+**Q6. What counts as a "duplicate" here, and what slips through?**
+F-004 rejects an upload with `409` when the same content is already stored (decision 4 in
+`docs/features/F-004-upload-and-document-list.md`, `upload_document` and `validate_upload` in
+`backend/src/backend/documents.py`). Work out exactly what is compared. Then name at least two
+ways the *same text, as far as a reader is concerned* can still end up stored twice, and what
+that would do to search results once F-005/F-006 exist.
+
+> **Background:** A RAG system (retrieval-augmented generation) answers a question in two
+> steps: it *retrieves* the k passages ("chunks") most similar to the question, then hands
+> them to an LLM as context. The first step of the pipeline is **ingestion**: getting
+> documents in, cleaned and stored, so they can later be chunked and embedded. Ingestion
+> quality limits everything downstream ("garbage in, garbage out"), and duplicate content is
+> a classic problem: identical passages compete for the same k slots. Systems usually
+> deduplicate *exactly* (a hash of the bytes or of normalized text) and sometimes *near*
+> duplicates (e.g. MinHash, or embedding similarity).
+> Pointers: `docs/FEATURES.md` (F-005, F-006), PR #18 (T-012). Java analogue: an
+> idempotency key / unique business key on an import job.
 
 *My answer:*
 
@@ -181,11 +192,24 @@ and what problems would it cause for a production service running several instan
 
 *Corrected:*
 
-**Q7. What happens if two tabs upload the same file at the same moment?**
-Walk through `upload_document` in `backend/src/backend/documents.py` for both requests. Which
-one gets `201`, what does the other one get, and which lines decide that? Why does the code keep
-**both** the `select` lookup and the unique constraint on `content_sha256`, when either one looks
-enough on its own?
+**Q7. Which stored field serves which later RAG step?**
+Go through the columns of the `documents` table (`backend/src/backend/models.py`, the spec's
+"Stored per document" table). For each one, say which later step uses it: chunking, embedding,
+retrieval, showing the source of an answer, or re-indexing, or "none, it's for the UI". Then
+read item 3 of "Retro F-004" in `docs/ideas.md`: what does F-005 still need from F-004's data
+model, and why can't F-005 just ignore documents that already exist?
+
+> **Background:** Indexing turns a document into chunks and each chunk into an **embedding**:
+> a vector of a few hundred numbers that encodes the chunk's meaning, so similar meanings
+> land close together. The index stores the chunk text, its vector and a link back to its
+> source document. That link matters twice: for **citations** (an answer should say which
+> document it came from, so a human can check it), and for **re-indexing** (when the
+> chunking or the embedding model changes, or a document changes, its chunks must be rebuilt;
+> vectors from different models can't be compared). Metadata stored at ingestion time decides
+> what the later steps can do.
+> Pointers: `docs/FEATURES.md` (F-005 to F-007), `docs/PRODUCT.md`. Background reading:
+> <https://www.anthropic.com/news/contextual-retrieval> (first half: how a RAG index is
+> built). Java analogue: a JPA entity whose fields later batch jobs depend on.
 
 *My answer:*
 
@@ -193,12 +217,25 @@ enough on its own?
 
 *Corrected:*
 
-**Q8. What can a SQLite unit test not tell you about Postgres?**
-The backend unit tests use an in-memory SQLite engine with `StaticPool` and swap the DB session
-via `app.dependency_overrides[get_session]` (`backend/tests/test_documents_list_delete.py:20-39`).
-Why `StaticPool`, and what is the Spring equivalent of `dependency_overrides`? Then look at the
-"naive values" comment in `list_documents` (`documents.py`, PR #21): what kind of bug can this
-test setup hide, and which tests in this repo catch it instead?
+**Q8. Why did one word in a prompt make a real bug disappear?**
+On PR #23, the AI review in CI found a real bug (double-clicking "Delete" sends two requests)
+and labelled it minor, but the finding ended up nowhere. Read the AI review's comments on
+PR #23, the prompt in `.github/workflows/ai-review.yml` (the "Severities" line), step 6c of
+`.claude/skills/next-task/SKILL.md`, and the fix in PR #26. Explain the chain from the prompt
+wording to the lost finding. Why does the fix touch **both** the reviewer's prompt and the
+orchestrator's instructions? And what would make this more robust than better wording?
+
+> **Background:** Using an LLM to judge or review the output of another system (often another
+> LLM) is called **LLM-as-a-judge**. Its output is only useful if the next step can act on
+> it reliably, so judges are usually given a fixed rubric (e.g. severity levels with clear
+> definitions) and a fixed output format. LLMs follow the *whole* prompt, including side
+> remarks: a word in a definition can shift how the model phrases or labels its findings. In
+> a multi-agent pipeline, each agent's output is the next agent's input, so a vague
+> convention on either side can drop information silently. A common remedy is
+> **structured output** (e.g. JSON with an enum field) that code, not another LLM, checks.
+> Pointers: PR #20 (when step 6c was added), PR #26. Background reading:
+> <https://www.anthropic.com/research/building-effective-agents>. Java analogue: an
+> untyped `String status` passed between services versus an enum in a shared contract.
 
 *My answer:*
 
@@ -206,12 +243,26 @@ test setup hide, and which tests in this repo catch it instead?
 
 *Corrected:*
 
-**Q9. Why does `Documents.tsx` pass a function to `setDocuments`?**
-In `frontend/src/components/Documents.tsx`, `onUploaded` calls
-`setDocuments((docs) => [doc, ...(docs ?? [])])` instead of `setDocuments([doc, ...documents])`,
-and the initial load merges into `prev` instead of replacing it. Explain what could go wrong
-with the simpler versions, using the race that T-016 needed fix rounds for (PR #24). How would
-the same bug show up in an Angular component that keeps the list in a field?
+**Q9. Why did the agents miss the race, and why did the reviewer find it?**
+T-016 (upload form) needed two fix rounds for races: an upload that finished before the
+first list load, and an upload after a failed load that hid the error. Read the task file
+`tasks/T-016-upload-form.md` (acceptance criteria and log), the review comments on PR #24, and
+the agent files `.claude/agents/test-writer.md`, `implementer.md` and `reviewer.md`. Explain
+why the test-writer and implementer didn't handle these cases while the reviewer did. What
+does that tell you about *where* knowledge has to live in an agent pipeline? Then look at the
+change to `planner.md` in PR #26: does it fix the cause, and what does it cost?
+
+> **Background:** Subagents start with a fresh, empty context: they know only their own
+> instructions (the agent file) and what the orchestrator passes them, usually a file path.
+> In a TDD pipeline, the test-writer turns acceptance criteria into tests and the implementer
+> writes the least code that makes them pass. Each agent tends to do what it is asked, well,
+> and not much more. A reviewer has a different instruction: look for what's missing. Where
+> a requirement is written down (spec, task, agent prompt, test) decides which agent can act
+> on it, and how early. Late findings cost a full fix-and-review round.
+> Pointers: `tasks/README.md`, `.claude/skills/next-task/SKILL.md` steps 3–5, Q3 in this file.
+> Background reading: <https://www.anthropic.com/research/building-effective-agents>
+> (orchestrator-workers, evaluator-optimizer). Java/Angular analogue: a ticket's acceptance
+> criteria versus what QA tests in review.
 
 *My answer:*
 
@@ -219,14 +270,27 @@ the same bug show up in an Angular component that keeps the list in a field?
 
 *Corrected:*
 
-**Q10. Hands-on: take away the duplicate lookup.**
-On a branch (not `main`), comment out the two lines in `upload_document` that look up `existing`
-and raise `_duplicate(...)`. Start the stack (`docker compose up -d`, backend dev server,
-`npm run dev`) and upload the same file twice in the UI. Look at: the status code and message the
-UI shows, the backend log, how many rows `documents` has for that file, and which code path
-produced the response. Then, without trying it: what would happen if you instead removed
-`unique=True` from the `Document` model in `backend/src/backend/models.py` and restarted? Why?
-Revert or drop the branch afterwards.
+**Q10. Hands-on: sneak a duplicate past the check.**
+Start the stack (`docker compose up -d`, backend `uv run fastapi dev src/backend/main.py`,
+frontend `npm run dev`) and upload `samples/valid/sourdough-notes.md`. Then, **outside the
+repo** (e.g. in your Downloads folder), make copies of that file and change them so that a
+person would call them "the same notes": try at least two kinds of change from your Q6 answer
+(e.g. line endings, a BOM, one extra space at the end). Upload each copy. Look at: which
+copies are rejected and which are accepted, and how the stored rows differ
+(`docker compose exec db psql -U app -c "select id, filename, size_bytes, left(content_sha256, 12) from documents"`).
+Then think ahead: if F-005 chunked all of these, what would a search for "how long should the
+bulk fermentation take?" return in its top 3? Delete the copies in the UI afterwards.
+
+> **Background:** A **hash** like SHA-256 maps any input to a fixed-size fingerprint; changing
+> a single byte gives a completely different hash. That makes it perfect for detecting
+> *identical* data and blind to *similar* data. Text that looks the same on screen can differ
+> in bytes: Windows uses CRLF line endings and Unix uses LF, some editors add an invisible
+> byte-order mark (BOM) at the start, and trailing whitespace is invisible. **Normalizing**
+> text before hashing (e.g. unify line endings, strip whitespace) makes the check catch more,
+> at the cost of deciding what "the same" means.
+> Pointers: `validate_upload` in `backend/src/backend/documents.py`, `samples/README.md`.
+> Java analogue: `MessageDigest.getInstance("SHA-256")` over a file's bytes versus over
+> `String.strip()` of its text.
 
 *My answer:*
 
