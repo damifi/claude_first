@@ -101,7 +101,9 @@ finds problems, so a green check says nothing about its findings. Once CI is gre
   (`gh pr view <pr> --json comments`).
 - Inline comments: `gh api repos/{owner}/{repo}/pulls/<pr>/comments` (author `claude[bot]`).
 
-Verify each finding against the code yourself; the AI reviewer can be wrong. Then:
+Verify each finding against the code yourself; the AI reviewer can be wrong. The severity is
+the one in its `**[severity]**` label: words like "optional" in the text don't turn a minor
+finding into a nit. Then:
 - **Valid blocker, major or in-scope minor** → handle it like a reviewer finding in step 5
   (owner agent fixes it with a test, re-run checks incl. `scripts/pytest-fresh-db.sh` for
   backend changes, commit `fix(<id>): address AI review`, new reviewer round, push, post the
@@ -113,6 +115,12 @@ Verify each finding against the code yourself; the AI reviewer can be wrong. The
 - **Findings you consider wrong** → reply to the comment with the reason
   (`gh api repos/{owner}/{repo}/pulls/<pr>/comments/<id>/replies -f body=...`); never drop
   one silently.
+
+Every AI review leaves a trace in the task file, even with zero findings: add one log line
+`- <date> orchestrator: AI review: <n> finding(s): #1 minor fixed | #2 nit follow-up | #3
+minor invalid (replied)` (or `AI review: 0 findings`), commit `chore(<id>): log AI review`
+and push. Each finding gets exactly one outcome: fixed, follow-up (PR body, plus
+`## Follow-ups` for minor ones) or invalid (replied).
 
 The AI review runs once per PR, not on every push. After fixes, watch CI again (step 6b);
 for another AI pass, ask the user (it's the `ai-review` label, which costs usage).
