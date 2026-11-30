@@ -40,4 +40,5 @@ top of the list, on failure the backend's reason is shown.
 ## Log
 - 2026-11-29 planner: created
 - 2026-11-29 orchestrator: approved by human
-- 2026-11-30 orchestrator: implemented; reviewer APPROVE after 1 fix round(s)
+- 2026-11-30 orchestrator: implemented; reviewer APPROVE after 2 fix round(s)
+- 2026-11-30 orchestrator: CI AI review minor (load error hidden after upload following a failed load) fixed in fix round 2; reviewer round 3 APPROVE
