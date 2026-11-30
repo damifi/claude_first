@@ -109,6 +109,7 @@ describe('Documents', () => {
     )
     expect(screen.queryByText('Loading documents…')).not.toBeInTheDocument()
     expect(screen.queryByText('No documents yet.')).not.toBeInTheDocument()
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
   })
 
   it('shows the same alert when the network is down', async () => {
@@ -323,5 +324,177 @@ describe('Documents', () => {
 
     expect(await screen.findByText(/notes\.md/)).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('Documents upload', () => {
+  let uploadFetch: ReturnType<typeof vi.fn>
+
+  function setupUpload(
+    existing: RawDoc[],
+    post: () => Promise<Response>,
+  ): void {
+    uploadFetch = vi.fn((_input: unknown, init?: RequestInit) => {
+      if ((init?.method ?? 'GET') === 'POST') return post()
+      return Promise.resolve(json(existing))
+    })
+    vi.stubGlobal('fetch', uploadFetch)
+  }
+
+  async function pickAndUpload(name: string): Promise<void> {
+    const user = userEvent.setup()
+    await user.upload(
+      screen.getByLabelText('Choose a file'),
+      new File(['hi'], name, { type: 'text/plain' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Upload' }))
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    )
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('renders the upload form inside the Documents section, above the list', async () => {
+    setupUpload([doc(1, 'old.md')], () => Promise.resolve(json({}, 500)))
+    render(<Documents />)
+
+    const list = await screen.findByRole('list')
+    const input = screen.getByLabelText('Choose a file')
+    expect(
+      input.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeInTheDocument()
+  })
+
+  it('shows the upload form even when the list is empty', async () => {
+    setupUpload([], () => Promise.resolve(json({}, 500)))
+    render(<Documents />)
+
+    await screen.findByText('No documents yet.')
+    expect(screen.getByLabelText('Choose a file')).toBeInTheDocument()
+  })
+
+  it('prepends the uploaded document as the first item without reloading the list', async () => {
+    setupUpload([doc(1, 'old.md')], () =>
+      Promise.resolve(json(doc(2, 'fresh.txt'), 201)),
+    )
+    render(<Documents />)
+    await screen.findByText(/old\.md/)
+
+    await pickAndUpload('fresh.txt')
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    })
+    const items = screen.getAllByRole('listitem')
+    expect(within(items[0]).getByText(/fresh\.txt/)).toBeInTheDocument()
+    expect(within(items[1]).getByText(/old\.md/)).toBeInTheDocument()
+    const gets = uploadFetch.mock.calls.filter(
+      ([, init]) =>
+        ((init as RequestInit | undefined)?.method ?? 'GET') === 'GET',
+    )
+    expect(gets).toHaveLength(1)
+  })
+
+  it('replaces "No documents yet." with the new document after the first upload', async () => {
+    setupUpload([], () => Promise.resolve(json(doc(1, 'first.md'), 201)))
+    render(<Documents />)
+    await screen.findByText('No documents yet.')
+
+    await pickAndUpload('first.md')
+
+    expect(await screen.findByRole('listitem')).toHaveTextContent('first.md')
+    expect(screen.queryByText('No documents yet.')).not.toBeInTheDocument()
+  })
+
+  it('shows the backend detail and leaves the list unchanged when the upload fails', async () => {
+    setupUpload([doc(1, 'old.md')], () =>
+      Promise.resolve(
+        json({ detail: 'Only .txt and .md files are supported' }, 415),
+      ),
+    )
+    render(<Documents />)
+    await screen.findByText(/old\.md/)
+
+    await pickAndUpload('bad.txt')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Only .txt and .md files are supported',
+    )
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+  })
+  function setupPendingList(post: () => Promise<Response>): {
+    list: ReturnType<typeof deferred<Response>>
+  } {
+    const list = deferred<Response>()
+    uploadFetch = vi.fn((_input: unknown, init?: RequestInit) =>
+      (init?.method ?? 'GET') === 'POST' ? post() : list.promise,
+    )
+    vi.stubGlobal('fetch', uploadFetch)
+    return { list }
+  }
+
+  it('keeps a document uploaded while the first list load is pending, as first item', async () => {
+    const { list } = setupPendingList(() =>
+      Promise.resolve(json(doc(2, 'fresh.txt'), 201)),
+    )
+    render(<Documents />)
+
+    await pickAndUpload('fresh.txt')
+    await screen.findByText(/fresh\.txt/)
+    list.resolve(json([doc(1, 'old.md')]))
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    })
+    const items = screen.getAllByRole('listitem')
+    expect(within(items[0]).getByText(/fresh\.txt/)).toBeInTheDocument()
+    expect(within(items[1]).getByText(/old\.md/)).toBeInTheDocument()
+  })
+
+  it('does not duplicate an uploaded document that the late list response already contains', async () => {
+    const { list } = setupPendingList(() =>
+      Promise.resolve(json(doc(2, 'fresh.txt'), 201)),
+    )
+    render(<Documents />)
+
+    await pickAndUpload('fresh.txt')
+    await screen.findByText(/fresh\.txt/)
+    list.resolve(json([doc(2, 'fresh.txt'), doc(1, 'old.md')]))
+
+    await screen.findByText(/old\.md/)
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(within(items[0]).getByText(/fresh\.txt/)).toBeInTheDocument()
+  })
+
+  it('shows an uploaded document even though the initial list load failed', async () => {
+    uploadFetch = vi.fn((_input: unknown, init?: RequestInit) =>
+      (init?.method ?? 'GET') === 'POST'
+        ? Promise.resolve(json(doc(2, 'fresh.txt'), 201))
+        : Promise.resolve(json({ detail: 'boom' }, 500)),
+    )
+    vi.stubGlobal('fetch', uploadFetch)
+    render(<Documents />)
+    await screen.findByText('Could not load documents.')
+
+    await pickAndUpload('fresh.txt')
+
+    const item = await screen.findByRole('listitem')
+    expect(item).toHaveTextContent('fresh.txt')
+    // The load error must stay visible: the list is not the complete list.
+    expect(screen.getByText('Could not load documents.')).toBeInTheDocument()
+    expect(
+      screen
+        .getAllByRole('alert')
+        .some((a) => a.textContent?.includes('Could not load documents.')),
+    ).toBe(true)
   })
 })

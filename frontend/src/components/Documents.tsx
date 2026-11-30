@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { deleteDocument, listDocuments, type Document } from '../api/documents'
 import DocumentList from './DocumentList'
+import UploadForm from './UploadForm'
 
 function Documents() {
   const [documents, setDocuments] = useState<Document[] | null>(null)
@@ -13,7 +14,10 @@ function Documents() {
     listDocuments(controller.signal)
       .then((docs) => {
         if (controller.signal.aborted) return
-        setDocuments(docs)
+        setDocuments((prev) => [
+          ...(prev ?? []).filter((p) => !docs.some((d) => d.id === p.id)),
+          ...docs,
+        ])
         setLoadFailed(false)
       })
       .catch(() => {
@@ -44,10 +48,12 @@ function Documents() {
   return (
     <section>
       <h2>Documents</h2>
+      <UploadForm
+        onUploaded={(doc) => setDocuments((docs) => [doc, ...(docs ?? [])])}
+      />
       {deleteError && <p role="alert">{deleteError}</p>}
-      {loadFailed ? (
-        <p role="alert">Could not load documents.</p>
-      ) : documents === null ? (
+      {loadFailed && <p role="alert">Could not load documents.</p>}
+      {loadFailed && !documents?.length ? null : documents === null ? (
         <p>Loading documents…</p>
       ) : documents.length === 0 ? (
         <p>No documents yet.</p>

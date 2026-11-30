@@ -2,7 +2,7 @@
 id: T-016
 title: Add an upload form for .txt/.md files above the document list
 feature: F-004
-status: ready
+status: done
 area: frontend
 depends_on: [T-015]
 ---
@@ -12,20 +12,20 @@ Let the user pick a `.txt` or `.md` file and upload it; on success the document 
 top of the list, on failure the backend's reason is shown.
 
 ## Acceptance criteria
-- [ ] The "Documents" section contains a file input with label "Choose a file" and
+- [x] The "Documents" section contains a file input with label "Choose a file" and
       `accept=".txt,.md"`, and a button "Upload".
-- [ ] "Upload" is disabled while no file is chosen; while an upload is in progress it is
+- [x] "Upload" is disabled while no file is chosen; while an upload is in progress it is
       disabled and reads "Uploading…".
-- [ ] On a successful upload (`201`), the returned document is shown as the first list item
+- [x] On a successful upload (`201`), the returned document is shown as the first list item
       (without reloading the list), the file input is cleared, and any previous error message
       disappears.
-- [ ] On a failed upload with a backend `detail` (e.g. 415, 413, 409, 422), an alert
+- [x] On a failed upload with a backend `detail` (e.g. 415, 413, 409, 422), an alert
       (`role="alert"`) shows exactly that text, e.g. "Only .txt and .md files are supported".
-- [ ] On a failure without a usable `detail` (network error, 5xx from the proxy, validation
+- [x] On a failure without a usable `detail` (network error, 5xx from the proxy, validation
       error list), the alert reads "Upload failed. Please try again."
-- [ ] If the list was empty, "No documents yet." is replaced by the new document after upload.
-- [ ] Tests mock `fetch` (or the API module); no real network calls.
-- [ ] `npm test`, `npm run lint`, `npm run format:check` and `npm run build` pass.
+- [x] If the list was empty, "No documents yet." is replaced by the new document after upload.
+- [x] Tests mock `fetch` (or the API module); no real network calls.
+- [x] `npm test`, `npm run lint`, `npm run format:check` and `npm run build` pass.
 
 ## Notes
 - Suggested: `frontend/src/components/UploadForm.tsx` (+ test) with an `onUploaded(document)`
@@ -40,3 +40,5 @@ top of the list, on failure the backend's reason is shown.
 ## Log
 - 2026-11-29 planner: created
 - 2026-11-29 orchestrator: approved by human
+- 2026-11-30 orchestrator: implemented; reviewer APPROVE after 2 fix round(s)
+- 2026-11-30 orchestrator: CI AI review minor (load error hidden after upload following a failed load) fixed in fix round 2; reviewer round 3 APPROVE
