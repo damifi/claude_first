@@ -44,7 +44,7 @@ answers, so we build and check retrieval first.
 | F-002 | Frontend tests + Prettier | (infrastructure) | no | `docs/features/F-002-frontend-testing-and-formatting.md` |
 | F-003 | App shell with health status | See a real page with backend/DB status | no | `docs/features/F-003-app-shell-with-health-status.md` |
 | F-004 | Upload + document list | Upload txt/md files, see them listed, delete them | no | `docs/features/F-004-upload-and-document-list.md` |
-| F-005 | Indexing (chunk + embed + store) | Documents become searchable; list shows "indexed" | no | – |
+| F-005 | Indexing (chunk + embed + store) | Documents become searchable; list shows "indexed" | no | `docs/features/F-005-indexing-chunk-embed-store.md` |
 | F-006 | Semantic search | Type a question, get the most relevant passages | no | – |
 | F-007 | Q&A with an LLM | Get a written, streamed answer with sources | **yes** | – |
 | F-008 | Evals | Measure search and answer quality with one command | yes | – |
@@ -111,6 +111,14 @@ during upload or in the background.
   table's foreign key needs `ON DELETE CASCADE` in the database.
 - The naive→UTC timestamp fix lives only in `list_documents`, not in `DocumentOut`: move it
   into a `DocumentOut` validator before adding fields (e.g. the chunk count).
+
+**Planned (spec):** a one-time backfill at startup plus a visible "not indexed" state (no
+re-index button), `ON DELETE CASCADE` on the chunks FK, the UTC validator as the first task.
+Proposed defaults, decided at approval: 160 + 40 overlap words per chunk, `bge-small-en-v1.5`,
+indexing synchronously during upload.
+
+**Not part of it:** search (F-006), background indexing, a re-index action, showing chunk texts,
+configurable chunk size/model.
 
 ---
 
