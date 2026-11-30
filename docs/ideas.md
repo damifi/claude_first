@@ -60,3 +60,79 @@ Triage list for the human: improvement suggestions from retros; pick what to act
    only proof of the `signal.aborted` guard, so silently losing it is worth avoiding.
    Next step: do it in the same task as item 3: await the stale `fetchXStatus` promises (or
    flush with `vi.waitFor` on a settled flag) before asserting.
+
+## Retro F-004 – Upload .txt/.md files and manage the document list (2026-11-30)
+
+1. **[process] Stop AI-review minor findings from getting lost** (effort: S)
+   PR #23's AI review raised a **[minor]** (`Documents.tsx:24`: a fast double click on "Delete"
+   sends two DELETEs before `disabled` re-renders). It was not fixed, and it appears nowhere
+   else: not in the PR body's follow-ups, not in a `## Follow-ups` section of T-015 and not in
+   its Log (the only line is "reviewer APPROVE after 0 fix round(s)"). That breaks step 6c of
+   `/next-task`. The AI reviewer's "This is optional" wording probably made it read like a nit.
+   PR #17's two AI minors were lost the same way, before step 6c existed: no Alembic commands
+   in `CLAUDE.md`, and no lock in `run_migrations`. No F-004 task file has a `## Follow-ups`
+   section, so `/retro` can't use that source.
+   Next step: in `.claude/skills/next-task/SKILL.md` step 6c, add: "add one Log line per AI
+   review: `AI review: <n> findings: #1 minor fixed | follow-up | invalid (reply)`. Severity is
+   what the label says; words like 'optional' don't downgrade a minor". In the prompt of
+   `.github/workflows/ai-review.yml`, add: "don't call a minor optional; if it's optional, it's
+   a nit".
+
+2. **[process] Have the planner spell out async interleavings for stateful UI** (effort: S)
+   T-016 needed 2 fix rounds for interleavings the spec never mentioned. An upload could finish
+   before the first list load (PR #24 round 1 minor), and an upload after a failed load hid the
+   error (PR #24 AI review minor). PR #23 found two more: a double delete, and a second delete
+   clearing the first one's error alert (`Documents.tsx:32`). Reviewers keep finding these
+   after the code is written, so each one costs a round.
+   Next step: in the Rules of `.claude/agents/planner.md`, add: "when several async actions
+   write the same UI state (load, upload, delete), add acceptance criteria for: an action
+   during the initial load, an action after a load failure, the same action triggered twice
+   quickly, and two different actions in flight". Mirror it in `.claude/agents/test-writer.md`
+   as an edge-case checklist.
+
+3. **[product] Decide now how F-005 treats documents that already exist** (effort: S)
+   F-005 says "Deleting a document deletes its chunks" and the list shows "indexed, 12 chunks"
+   (`docs/FEATURES.md`). It will run into three things F-004 built in:
+   - Every document uploaded before F-005 has no chunks.
+   - `delete_document` (`backend/src/backend/documents.py:156`) uses a Core
+     `delete(Document)`, which skips ORM cascades. A chunks table therefore needs a DB-level
+     `ON DELETE CASCADE`, or the delete has to change.
+   - F-005 will add fields to `DocumentOut`, but the naive→UTC fix lives only in
+     `list_documents` (`documents.py:140-148`), not in `DocumentOut` (PR #21 nit). So on
+     SQLite, `POST` returns its timestamp in a different shape.
+   Next step: when running `/feature` for F-005, put these into the idea text: "index existing
+   documents with a backfill (a migration or a startup job), or show them as 'not indexed'
+   with a re-index action; give the chunks FK ON DELETE CASCADE; move the UTC normalization
+   into a `DocumentOut` validator before adding fields".
+
+4. **[code] Harden the Documents section's delete and error states** (effort: S)
+   Reviewers already found four small gaps:
+   - A double click on "Delete" can send two requests (PR #23 AI minor, see item 1). Fix: a
+     `useRef` set of in-flight ids in `Documents.tsx`.
+   - One shared `deleteError` gets cleared by a concurrent delete (PR #23 nit 4). Fix: key
+     errors by id.
+   - After "Could not load documents.", the only way to retry is a page reload (PR #24 round 3
+     nit 2).
+   - The old upload error stays visible after the user picks another file
+     (`UploadForm.tsx:41`, PR #24 nit 3).
+   Next step: `/feature Harden the document list: ignore repeated delete clicks while a delete
+   is in flight, show delete errors per document, add a "Retry" button to the load error, and
+   clear the upload error when a new file is chosen`.
+
+5. **[code] Backend leftovers from T-011/T-012** (effort: S)
+   - `CLAUDE.md` lists no Alembic commands (`uv run alembic upgrade head` / `check` /
+     `revision --autogenerate`), although migrations are now core (PR #17 AI minor 1).
+   - `backend/tests/migration_helpers.py`, and `raising=False` in `conftest.py:42` and
+     `test_migrations_startup.py:24,41,58,72`, are hedging left over from the red phase. They
+     would hide a rename of `run_migrations` (PR #17 nits 3/4).
+   - `except IntegrityError` maps every integrity error to 409 (`documents.py:122`, PR #18
+     round 3 nit).
+   - No test asserts that `documents.id` is an identity column (PR #17 round 2 nit).
+   Next step: `/feature Tidy the documents backend: Alembic commands in CLAUDE.md, drop
+   migration_helpers.py and raising=False, map only the content_sha256 unique violation to 409,
+   assert documents.id is an identity column`. This is one small task. The `CLAUDE.md` line
+   can also be a direct docs commit by the human.
+
+Not repeated here, but seen again in F-004: F-003 items 2 and 3 are still open. PR #23 nit 3
+is another guard that no test can prove, and `frontend/src/api/documents.ts:43-66` duplicates
+the fetch/JSON helpers of `health.ts`.
