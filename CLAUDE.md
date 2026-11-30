@@ -75,7 +75,8 @@ Feature specs live in `docs/features/`. Phases and current status: `docs/ROADMAP
 Work is planned and executed through a file-based task board in `tasks/` (format: `tasks/README.md`).
 - `/feature <idea>` – the **planner** subagent writes a spec + tasks; the human approves.
 - `/next-task [id]` – the main session orchestrates **test-writer** → **implementer** →
-  **reviewer** on a `task/<id>-<slug>` branch and opens a PR. The human merges.
+  **reviewer** on a `task/<id>-<slug>` branch and opens a PR. The human merges, except
+  `risk: low` tasks, which get GitHub auto-merge (see `tasks/README.md`, "Risk").
 - `/board` – read-only board: task files plus live branch/PR state from GitHub.
 - `/retro <feature>` – the **retro** subagent proposes ≤5 improvements (code, product, process)
   into `docs/ideas.md` for the human to triage.
@@ -83,13 +84,18 @@ Work is planned and executed through a file-based task board in `tasks/` (format
   answers, in `docs/LEARNINGS.md`. The answers there are the user's own words: never edit them.
 
 Rules for all agents:
-- Never merge PRs, push to `main`, or force-push.
+- Never merge PRs by hand, push to `main`, or force-push. Only exception: arming
+  auto-merge for a `risk: low` task (`gh pr merge <n> --auto --squash --match-head-commit <sha>`,
+  step 6d of `/next-task`).
 - Never weaken or skip tests to make them pass.
 - Stay within the task's scope; record new decisions in `docs/PRODUCT.md`.
 
 Hooks in `.claude/hooks/` (Python, stdlib only; wired up in `.claude/settings.json`) enforce this:
 - `git_guard.py` blocks reset/merge/rebase, non-`--ff-only` pulls, stash, force pushes and any push
-  to `main`, plus `gh pr merge`. If blocked, don't look for a workaround: report it to the human.
+  to `main`, plus `gh pr merge` except `--auto --squash` on a low-risk task PR and pushes to a
+  task branch whose PR has auto-merge armed (`merge_policy.py`: risk and status read from the
+  task file on `main`, only app code/tests changed; `--admin` never). If blocked, don't look
+  for a workaround: report it to the human.
 - `edit_guard.py`: on a `task/*` branch the main session may only edit `tasks/`; code goes through
   the subagents.
 - `auto_format.py` formats every edited file (ruff / prettier).

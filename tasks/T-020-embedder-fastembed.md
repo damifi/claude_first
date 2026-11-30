@@ -4,6 +4,7 @@ title: Add an Embedder interface with a fastembed implementation
 feature: F-005
 status: ready
 area: backend
+risk: normal
 depends_on: []
 ---
 

@@ -4,6 +4,7 @@ title: E2E - an uploaded document shows as indexed with its chunk count
 feature: F-005
 status: ready
 area: frontend
+risk: low
 depends_on: [T-024, T-025]
 ---
 

@@ -136,3 +136,42 @@ Triage list for the human: improvement suggestions from retros; pick what to act
 Not repeated here, but seen again in F-004: F-003 items 2 and 3 are still open. PR #23 nit 3
 is another guard that no test can prove, and `frontend/src/api/documents.ts:43-66` duplicates
 the fetch/JSON helpers of `health.ts`.
+
+## Seen while adding auto-merge (2026-11-30)
+
+1. **[process] git guard checks quoted text as if it were a command** (effort: S)
+   `_check_simple` in `.claude/hooks/git_guard.py` re-parses every argument that contains
+   whitespace and the letters `git`/`gh`, and the whole command fails to parse when a heredoc
+   has an apostrophe. So harmless commands are blocked: `grep -c "gh pr merge" file`,
+   `grep "git reset" docs/x.md`, `cat >> file <<EOF` with "don't" in the text. Recurse only
+   into arguments of real nested shells (`bash -c`, `sh -c`, `eval`, `powershell -Command`),
+   and treat heredoc bodies as data. Pre-existing; fails safe, but costs retries.
+
+2. **[process] Re-check the merge policy on GitHub, not only in the local hook** (effort: M)
+   The hook checks a low-risk PR when auto-merge is armed and blocks later pushes from Claude
+   sessions, but anything outside a Claude session (another tool, the web UI) can still push
+   to an armed branch. A required CI job that, on PRs with auto-merge enabled, re-runs
+   `merge_policy` (risk/status on `main`, changed files) against the final diff would close
+   this on GitHub's side. (Reviewer, PR #29, major 2, option b.)
+
+3. **[process] Other merge paths the git guard doesn't gate** (effort: S)
+   `gh api -X PUT repos/{owner}/{repo}/pulls/N/merge`, `gh api graphql` with
+   `mergePullRequest` / `enablePullRequestAutoMerge`, and gh aliases (`gh alias set pm "pr
+   merge"`, then `gh pm N --admin`) bypass `merge_policy`. Pre-existing, but now the hook is
+   the only gate (the settings deny rule for `gh pr merge` is gone). Block `gh alias set`
+   and `gh api` calls whose path or query mentions merge. (Reviewer, PR #29, minor 6.)
+
+4. **[process] git config can redirect a push past the git guard** (effort: M)
+   The guard reads the push destination from the refspec text, but git applies config on top:
+   `git -c remote.origin.push=<src>:refs/heads/main push origin <src>`, the same via
+   `GIT_CONFIG_COUNT/KEY_n/VALUE_n` env vars, `git -c alias.p=push p origin HEAD:main`, or
+   persistent `git config remote.origin.push` / `alias.*` / `push.default=upstream` with
+   `git branch -u origin/main`. Each pushes to `main` or to an armed task branch while the hook
+   sees a harmless target (reviewer confirmed with `--dry-run`, PR #29 round 3, blocker 1).
+   Pre-existing for `main`, and there are always more such corners. Decision (2026-11-30): the
+   hooks guard against agent **mistakes**, not against an agent working around them; agents use
+   the human's admin login, so local hooks can never be the last line. Real enforcement belongs
+   on GitHub: idea 2 above (CI policy check) plus a ruleset without admin bypass for `main`.
+   Cheap partial hardening if wanted: block `-c`/`--config-env` and `GIT_CONFIG_*`/`GIT_DIR`
+   on `git push`, resolve git aliases, refuse pushes when a push refmap or
+   `push.default=upstream` is configured.

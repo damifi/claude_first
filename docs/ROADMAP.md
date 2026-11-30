@@ -4,7 +4,7 @@ Goal of this project: learn AI engineering by building a Personal Knowledge Q&A 
 almost entirely with AI agents, and grow the agent setup from "human-gated pipeline" to
 "runs on its own", then extract it as a reusable plugin.
 
-Status as of 2026-11-29. Update this file when a phase item is finished or a decision is made.
+Status as of 2026-11-30. Update this file when a phase item is finished or a decision is made.
 
 ## Phase 1 – Foundation ✅
 Repo + GitHub (private), backend (FastAPI/uv) and frontend (React/Vite) scaffold, `CLAUDE.md`,
@@ -52,15 +52,24 @@ In this order:
    (mock `/api/*` with route interception for failure cases). Optionally an e2e-tester agent
    with a browser (Playwright MCP) for exploratory checks and screenshots in the PR.
 4. **Branch protection / rulesets on `main`** ✅ (2026-11-29): repo made public; ruleset
-   "main protection" requires a PR with green `backend` + `frontend` checks (0 approvals),
+   "main protection" requires a PR with green `backend`, `frontend` and `e2e` checks (0 approvals),
    blocks force-push and deletion. Repo admins may bypass (for the human's direct docs commits);
    agents share the human's login, so the git-safety hook must stop them from pushing `main`.
 
-## Phase 4 – Autonomy ⬜
+## Phase 4 – Autonomy 🟡
 - Parallel work: git worktree per task, separate test DB per worktree, claim a task by pushing
   its branch immediately, planner marks independent tasks.
 - Auto-merge via `gh pr merge --auto` (GitHub merges only when required checks pass);
-  only for tasks labeled low-risk, others stay human-merged.
+  only for tasks labeled low-risk, others stay human-merged. ✅ (2026-11-30): task field
+  `risk: low | normal` (planner proposes, human approves); `/next-task` step 6d arms
+  `--auto --squash --match-head-commit <sha>` after review, CI and AI review are settled;
+  `merge_policy.py` in the git-safety hook enforces it (risk + `status: ready` read from a
+  fetched `main`, only app code/tests changed incl. renames, head sha matches, no
+  `--admin`/`--repo`/`GH_REPO`, no push to a branch while its PR is armed, in any refspec
+  spelling). Repo setting "Allow auto-merge" must be on. Arming still asks for permission
+  unless the session runs in auto mode (relevant for unattended runs). Trigger: the human had
+  stopped reading PRs before merging, so the manual merge was no real gate. Open gaps:
+  `docs/ideas.md` ("Seen while adding auto-merge").
 - Unattended runs: `/loop /next-task`, scheduled cloud runs, then an own orchestrator with the
   Claude Agent SDK / headless `claude -p`.
 - Guardrails: max tasks per run, stop after repeated failures, notifications, kill switch

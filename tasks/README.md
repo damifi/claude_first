@@ -28,6 +28,7 @@ title: Short imperative title
 feature: F-001
 status: backlog
 area: backend        # backend | frontend | fullstack | infra
+risk: normal         # low | normal (see "Risk" below)
 depends_on: []       # e.g. [T-000]
 ---
 
@@ -48,6 +49,24 @@ one line each: `- [minor] <file>: <problem> (review round <n> | AI review)`. Rea
 ## Log
 - 2026-01-01 planner: created
 ```
+
+## Risk
+`risk: low` lets `/next-task` arm GitHub auto-merge
+(`gh pr merge <n> --auto --squash --match-head-commit <sha>`): the PR merges by itself once
+the required checks pass. Everything else waits for the human. A missing `risk` field counts
+as `normal`.
+
+A task is `low` only if **all** of these hold (when in doubt: `normal`):
+- it changes only application code and tests: `backend/src/backend/` (not `migrations/`),
+  `backend/tests/`, `frontend/src/`, `frontend/e2e/`, plus its own task file;
+- no API contract change (routes, status codes, request/response fields), no DB schema change,
+  no new or updated dependency, no config, CI, hook, agent or skill change, no new decision in
+  `docs/PRODUCT.md`;
+- no `manual:` acceptance criteria.
+
+The planner proposes the value; the human approves it with the plan. The git-safety hook reads
+it from the task file **on `main`** and checks the PR's changed files, so an agent can't raise
+a task's risk level by editing the file on its branch.
 
 ## Sizing rule
 A task must be completable in one focused session: roughly ≤ 300 changed lines, one concern,

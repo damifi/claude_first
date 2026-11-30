@@ -4,6 +4,7 @@ title: Chunk and embed a document during upload
 feature: F-005
 status: ready
 area: backend
+risk: normal
 depends_on: [T-018, T-019, T-020, T-021]
 ---
 
